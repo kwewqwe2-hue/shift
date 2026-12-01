@@ -42,10 +42,11 @@ function stroke(ctx, points, colour, width) {
 // Each stream repeats on the same physical spot of the ring. Its delay, speed
 // and landing point are fixed. The environment clock alone determines its
 // current position, including its brief ripple after landing.
-const RAIN_STREAMS = Array.from({ length: 330 }, (_, i) => {
+const RAIN_COLUMNS = Math.round(330*TRACK_LENGTH/208);
+const RAIN_STREAMS = Array.from({ length: RAIN_COLUMNS }, (_, i) => {
   const fall = 0.55 + noise(i + 103) * 0.43;
   return {
-    position: (i + noise(i + 417) * 0.85) / 330 * TRACK_LENGTH,
+    position: (i + noise(i + 417) * 0.85) / RAIN_COLUMNS * TRACK_LENGTH,
     delay: noise(i + 71) * 0.78,
     fall,
     period: fall + 0.22 + noise(i + 77) * 0.54,
@@ -108,7 +109,7 @@ function drawFace(ctx, x, y, skin, age) {
   ctx.restore();
 }
 
-function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwing = false) {
+function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwing = false, duration = ROUND_TIME) {
   if (runnerLocked(runner, now) || runner.blockedBy) running = false;
   const phase = runner.distance * 3.0 + (player ? 0 : 0.8);
   const airborne = runner.height > 0.035;
@@ -120,7 +121,7 @@ function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwin
   const limb = player ? "#313d39" : "#344854";
   const farLimb = player ? "#596358" : "#61737a";
   const skin = player ? "#bb8667" : "#b98d6d";
-  const age = player ? smoothProgress(now / ROUND_TIME) : 0;
+  const age = player ? smoothProgress(now / duration) : 0;
   if (!isSwimming(runner)) oval(ctx, x, ground + 1, scale * Math.max(0.1,0.44 - runner.height * 0.06), scale * 0.062,
     "rgba(43,58,48," + (0.29 - runner.height * 0.09) + ")");
   ctx.save();
@@ -235,16 +236,22 @@ function drawReticle(ctx, x, y, cooldown) {
 }
 
 class ChaseScene {
-  constructor(canvas) {
+  constructor(canvas,owner=null) {
     this.canvas = canvas;
+    this.owner=owner;
     this.ctx = canvas.getContext("2d", { alpha: false });
     this.aim = null;
     this.resize();
-    new ResizeObserver(() => { this.needsRedraw = true; }).observe(canvas);
+    new ResizeObserver(() => {
+      this.needsRedraw = true;
+      const rect=canvas.getBoundingClientRect();
+      this.owner?.course?.setViewport(rect.width,rect.height);
+    }).observe(canvas);
   }
 
   resize() {
     const { width, height } = this.canvas.getBoundingClientRect();
+    this.owner?.course?.setViewport(width,height);
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     if (width === this.width && height === this.height && ratio === this.pixelRatio) return;
     this.width = width;
@@ -309,8 +316,9 @@ class ChaseScene {
     }
   }
 
-  drawRain(age) {
+  drawRain(age,course=null) {
     if (age < 0) return;
+    if(course && !["rain","storm"].includes(course.phaseAt(course.clock)))return;
     const { ctx, width: w, ground, scale } = this;
     ctx.lineCap = "round";
     ctx.lineWidth = Math.max(0.9, Math.min(1.6, scale * 0.034));
@@ -322,7 +330,10 @@ class ChaseScene {
         if (base < -scale || base > w + scale || age < stream.delay) continue;
         const phase = (age - stream.delay) % stream.period;
         const emittedAt = age - phase;
-        if (emittedAt >= RAIN_END_AGE || (emittedAt>=WIND_START_AGE && emittedAt<HEAVY_RAIN_AGE) ||
+        if(course){
+          const emitted=emittedAt+course.sky.rain;
+          if(emitted>=course.sky.wind || (stream.heavyOnly&&emitted<course.sky.storm))continue;
+        }else if (emittedAt >= RAIN_END_AGE || (emittedAt>=WIND_START_AGE && emittedAt<HEAVY_RAIN_AGE) ||
             (stream.heavyOnly && emittedAt < HEAVY_RAIN_AGE)) continue;
         const progress = phase / stream.fall;
         const bottom = this.toY(surfaceElevation(stream.position)) - scale * 0.24 + stream.depth * scale * 0.45;
@@ -392,17 +403,8 @@ class ChaseScene {
     const { ctx, width: w, height: h } = this;
     if (w < 1 || h < 1) return;
     this.needsRedraw = false;
-    this.ground = h * (w < 550 ? 0.73 : 0.765);
-    this.viewElevation = landElevation(game.player.distance);
-    if (townContains(game.player.distance) || townContains(game.target.distance)) {
-      const high = Math.max(...[game.player,game.target].map(r => supportElevation(r)+r.height-landElevation(r.distance)));
-      this.viewElevation += Math.max(0, Math.min(1.85, high*.34));
-    }
-    const place=trackPosition(game.player.distance);
-    const townFocus=smoothProgress((place-COURSE.farPier+7)/9)*(1-smoothProgress((place-COURSE.road)/6));
-    const minSpan=w<550 ? 21.5-4*townFocus : 23.4;
-    this.scale = Math.min(55, h / 7.3, w / Math.max(minSpan, (Math.abs(game.gap) + 2.3) / 0.66));
-    this.left = Math.min(game.player.distance,game.target.distance) - w * (w < 550 ? 0.22 : 0.26) / this.scale;
+    const frame=raceCamera(game,w,h);
+    this.ground=frame.ground;this.viewElevation=frame.elevation;this.scale=frame.scale;this.left=frame.left;
     this.firstLap = Math.floor((this.left - 3) / TRACK_LENGTH);
     this.lastLap = Math.floor((this.left + w/this.scale + 3) / TRACK_LENGTH);
 
@@ -415,11 +417,11 @@ class ChaseScene {
     const running = game.phase === "running" || game.phase === "expired";
     drawRunner(ctx, game.target, this.toX(game.target.distance), this.toY(supportElevation(game.target)), this.scale, false, running, game.elapsed);
     drawRunner(ctx, game.player, this.toX(game.player.distance), this.toY(supportElevation(game.player)), this.scale, true, running, game.elapsed,
-      running && game.elapsed - game.lastThrowAt < 0.18);
+      running && game.elapsed - game.lastThrowAt < 0.18, game.duration);
     drawGear(this,game,game.target,false);
     drawGear(this,game,game.player,true);
     drawRoomFront(this,game);
-    this.drawRain(game.rainAge);
+    this.drawRain(game.rainAge,game.course);
     drawGale(this,game);
     this.drawStones(game.stones);
     if (game.phase === "running" && game.target.action === "notice") {
@@ -436,6 +438,7 @@ class ChaseScene {
     drawRunnerStatus(this, game, game.player, true);
     drawStormHazards(this, game);
     drawPortShots(this,game);
+    if(frame.inset)drawBurrowInset(this,game,frame.inset);
     if (game.phase === "running" && this.aim) drawReticle(ctx, this.aim.x * w, this.aim.y * h, game.throwCooldown);
   }
 }

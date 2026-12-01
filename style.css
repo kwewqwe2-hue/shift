@@ -30,6 +30,8 @@ h1 { font-size: clamp(22px, 2.2vw, 32px); letter-spacing: .1em; line-height: 1.1
 .dial-n { position: absolute; transform: translate(-50%, -50%); font: 600 7px/1 Consolas, monospace; color: #53665c; }
 .n0 { left: 50%; top: 20%; } .n15 { left: 79%; top: 50%; } .n30 { left: 50%; top: 81%; } .n45 { left: 21%; top: 50%; }
 .dial-hand, .time-hand { position: absolute; bottom: 50%; transform-origin: 50% 100%; border-radius: 3px; }
+.cyclic .dial { background: conic-gradient(var(--clear) 0 var(--rain-at), var(--rain) var(--rain-at) var(--storm-at), var(--storm) var(--storm-at) var(--wind-at), #9d9870 var(--wind-at) var(--after-at), var(--after) var(--after-at) 1turn); }
+.cyclic .dial-n { width: 2px; height: 2px; border-radius: 50%; background: #53665c; }
 .dial-hand { width: 2px; height: 44%; left: calc(50% - 1px); transform: rotate(var(--angle)); background: #20584d; }
 .time-hand { width: 3px; height: 29%; left: calc(50% - 1.5px); transform: rotate(var(--time-angle, 360deg)); background: #bb592e; }
 .hand-key { display: inline-flex; align-items: center; gap: 3px; }
@@ -63,6 +65,7 @@ canvas.playing.show-reticle { cursor: none; }
 .panel { position: absolute; left: clamp(18px, 4.6%, 70px); top: clamp(16px, 9%, 62px); max-width: calc(100% - 38px); }
 .panel h2 { font-size: clamp(25px, 3.2vw, 48px); margin: 0 0 8px; font-weight: 750; line-height: 1.12; letter-spacing: .025em; color: #1e3634; }
 .panel p { font-size: clamp(12px, 1.1vw, 15px); line-height: 1.5; margin: 0 0 17px; color: #354c46; }
+#switch-course { margin-inline-start: 10px; color: #344944; font-size: 13px; text-underline-offset: 3px; }
 #start { border: 1px solid #263e37; background: #28463e; color: #f8f4df; border-radius: 6px; padding: 9px 15px; font-size: 14px; font-weight: 650; }
 #start span { margin-left: 12px; }
 #start:hover { background: #355a4e; }
@@ -90,7 +93,7 @@ kbd { min-width: 39px; padding: 3px 8px; border: 1px solid #a9b5a9; border-botto
 .meter { overflow: hidden; width: 64px; height: 5px; border-radius: 5px; background: #c5cec1; }
 .meter i { display: block; height: 100%; background: #527f85; transform: scaleX(0); transform-origin: left; }
 #wet-value { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
-.at-sea #wet-value { width: auto; white-space: nowrap; }
+.at-sea #wet-value, .course-pace #wet-value { width: auto; white-space: nowrap; }
 .surface.burning .meter i { background: #bd693c; }
 @media (max-width: 600px) {
   .game { width: calc(100% - 22px); margin: 12px auto; }

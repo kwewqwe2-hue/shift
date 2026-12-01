@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-chase="long">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,6 +12,8 @@
   <script defer src="port.js"></script>
   <script defer src="orchard.js"></script>
   <script defer src="chase.js"></script>
+  <script defer src="chase-camera.js"></script>
+  <script defer src="weather-course.js"></script>
   <script defer src="scene.js"></script>
   <script defer src="orchard-view.js"></script>
   <script defer src="coast-view.js"></script>
@@ -42,8 +44,9 @@
       <canvas id="scene" tabindex="-1" aria-label="侧视环路追逐。空格乘浪、翻墙或跳上屋顶，Shift 倒流天气。左键使用手中道具。大风会吹落果实、吹出暗箱并减慢跑者。红色感叹号预警落雷，红线提示弹道。">请使用支持 Canvas 的浏览器。</canvas>
       <div class="panel" id="panel">
         <h2 id="panel-title">追上前面的人。</h2>
-        <p id="panel-copy">你有 60 秒。按住 Shift 倒流天气，左键投石。</p>
+        <p id="panel-copy">天气会自行变化。按住 Shift 倒退环境，空格跳跃，左键投掷手中物品。</p>
         <button type="button" id="start">开始追逐 <span aria-hidden="true">→</span></button>
+        <a id="switch-course" href="?version=original">对照试玩原版</a>
       </div>
       <p class="notice" id="notice" role="status" hidden></p>
     </section>

@@ -49,6 +49,23 @@ function smoothProgress(value) {
   return t * t * (3 - 2 * t);
 }
 
+function weatherPhaseAt(age) {
+  if (age <= 0) return "clear";
+  if (age < WIND_START_AGE) return "rain";
+  if (age < HEAVY_RAIN_AGE) return "wind";
+  return age < RAIN_END_AGE ? "storm" : "after";
+}
+
+function weatherWetnessAt(age) {
+  const rainWet = t => -0.8 * Math.expm1(-t / 5) - 0.2 * Math.expm1(-t / 28);
+  if (age < WIND_START_AGE) return rainWet(Math.max(0, age - 0.25));
+  const atWind = rainWet(WIND_START_AGE - 0.25);
+  if (age < HEAVY_RAIN_AGE) return atWind * (1 - 0.62 * smoothProgress((age - WIND_START_AGE) / (HEAVY_RAIN_AGE - WIND_START_AGE)));
+  const storm = Math.min(age, RAIN_END_AGE) - HEAVY_RAIN_AGE;
+  const soaked = 1 - (1 - atWind * 0.38) * Math.exp(-storm / 4.3);
+  return soaked * (1 - smoothProgress((age - RAIN_END_AGE) / DRYING_TIME));
+}
+
 function stoneHeightAt(stone, age) {
   const t = age / stone.duration;
   return stone.releaseHeight + stone.rise * Math.min(1, t) + 4 * stone.arc * t * (1 - t);
@@ -143,7 +160,7 @@ class Rival {
 
   advance(game, playerSpeed, wetness, dt) {
     const pace = Math.max(4.5, RIVAL_PACE - Math.max(0, game.gap - 12) * 0.35);
-    const multiplier = terrainPace(this, wetness, game.weatherPhase);
+    const multiplier = game.surfacePace(this, wetness);
     this.chooseAction(game, playerSpeed, pace * multiplier, wetness);
     this.crouch = this.action === "duck" ? Math.min(1, this.crouch + dt * 9) : Math.max(0, this.crouch - dt * 6);
     const burst = this.action === "sprint" ? 1.35 : 0;
@@ -178,8 +195,9 @@ function visibleBodyHeight(runner) {
 }
 
 class Chase {
-  constructor(random = Math.random) {
+  constructor(random = Math.random, course = null) {
     this.random = random;
+    this.course = course;
     this.reset();
   }
 
@@ -190,7 +208,7 @@ class Chase {
     this.rainStartedAt = null;
     this.player = makeRunner(0);
     this.target = new Rival(9.8);
-    this.waves = new SeaWaves(this.random);
+    this.waves = new SeaWaves(this.random, this.course?.sky.period ?? this.duration);
     this.harbour = new Harbour(this.waves);
     this.orchard = new TrackEnvironment(this.random);
     this.meadow = new MeadowAnimals(this.random);
@@ -203,6 +221,7 @@ class Chase {
     this.slowUntil = 0;
     this.lastThrowAt = -Infinity;
     this.lastStoneAt = -Infinity;
+    if (this.course) this.course.reset(this);
   }
 
   start() {
@@ -212,7 +231,13 @@ class Chase {
 
   get gap() { return this.target.distance - this.player.distance; }
 
-  get timeLeft() { return Math.max(0, ROUND_TIME - this.elapsed); }
+  get duration() { return this.course?.duration ?? ROUND_TIME; }
+  get timeLeft() { return Math.max(0, this.duration - this.elapsed); }
+
+  surfacePace(runner, wetness = this.wetness) {
+    if (this.course && ["grass","slope"].includes(terrainAt(runner.distance))) return this.course.fieldPace(this, runner);
+    return terrainPace(runner, wetness, this.weatherPhase);
+  }
 
   get throwCooldown() {
     if (this.heldItem !== "stone") return 0;
@@ -227,28 +252,20 @@ class Chase {
   }
 
   get rainAge() {
+    if(this.course)return this.course.localTime(this.environmentTime)-this.course.sky.rain;
     return this.rainStartedAt === null ? -1 : this.environmentTime - this.rainStartedAt;
   }
 
   get wetness() {
-    const age = Math.max(0, this.rainAge - 0.25);
-    const rainWet=t=>-0.8*Math.expm1(-t/5)-0.2*Math.expm1(-t/28);
-    if (this.rainAge<WIND_START_AGE) return rainWet(age);
-    const atWind=rainWet(WIND_START_AGE-.25);
-    if (this.rainAge<HEAVY_RAIN_AGE) return atWind * (1-.62*smoothProgress((this.rainAge-WIND_START_AGE)/(HEAVY_RAIN_AGE-WIND_START_AGE)));
-    const storm=Math.min(this.rainAge,RAIN_END_AGE)-HEAVY_RAIN_AGE;
-    const soaked=1-(1-atWind*.38)*Math.exp(-storm/4.3);
-    return soaked*(1-smoothProgress((this.rainAge-RAIN_END_AGE)/DRYING_TIME));
+    return this.course?this.course.dampAt(this.environmentTime):weatherWetnessAt(this.rainAge);
   }
 
   get weatherPhase() {
-    if (this.rainAge <= 0) return "clear";
-    if (this.rainAge < WIND_START_AGE) return "rain";
-    if (this.rainAge < HEAVY_RAIN_AGE) return "wind";
-    return this.rainAge < RAIN_END_AGE ? "storm" : "after";
+    return this.course?this.course.phaseAt(this.environmentTime):weatherPhaseAt(this.rainAge);
   }
 
   get cloudCover() {
+    if(this.course)return this.course.cloudAt(this.environmentTime);
     const age = this.rainAge;
     return 0.59 * smoothProgress(age / 4) - .26 * smoothProgress((age-WIND_START_AGE)/2) + 0.65 * smoothProgress((age - HEAVY_RAIN_AGE) / 3)
       - 0.98 * smoothProgress((age - RAIN_END_AGE) / 7);
@@ -263,24 +280,26 @@ class Chase {
   jump() { this.jumpRunner(this.player); }
 
   items() {
-    const items=["stone"];
+    const items=!this.course || this.player.pebbles > 0 ? ["stone"] : [];
     if (this.player.animals.length) items.push("animal");
     if (this.player.gunAmmo) items.push("gun");
     return items;
   }
 
   chooseAvailableItem() {
-    if (!this.items().includes(this.heldItem)) this.heldItem=this.player.gunAmmo ? "gun" : this.player.animals.length ? "animal" : "stone";
+    const items=this.items();
+    if (!items.includes(this.heldItem)) this.heldItem=this.player.gunAmmo ? "gun" : this.player.animals.length ? "animal" : (items[0] || "empty");
   }
 
   cycleItem() {
     const items=this.items();
+    if (!items.length) return;
     this.heldItem=items[(items.indexOf(this.heldItem)+1)%items.length];
   }
 
   throwStone(aimDistance, aimHeight, aimRadius = 0.34) {
     this.chooseAvailableItem();
-    if (this.phase !== "running" || this.throwCooldown > 0 || runnerLocked(this.player, this.elapsed)) return false;
+    if (this.phase !== "running" || this.heldItem === "empty" || this.throwCooldown > 0 || runnerLocked(this.player, this.elapsed)) return false;
     if (this.heldItem === "gun") {
       this.port.firePlayer(this,aimDistance,aimHeight);
       return true;
@@ -297,7 +316,10 @@ class Chase {
     if (hull) across += hull.boat.speed * duration;
     const animal=this.heldItem==="animal" ? this.player.animals.pop() : null;
     if (animal) animal.state="spent";
-    else this.lastStoneAt=this.elapsed;
+    else {
+      this.lastStoneAt=this.elapsed;
+      if (this.course) this.player.pebbles--;
+    }
     this.stones.push({
       distance, height, previousDistance: distance, previousHeight: height,
       releaseHeight: height, rise, sideSpeed: across / duration,
@@ -350,8 +372,9 @@ class Chase {
     if (this.phase !== "running" || dt <= 0) return;
     dt = Math.min(dt, this.timeLeft);
     const previousAge = this.rainAge;
+    const previousClock = this.environmentTime;
     this.rewinding = rewindHeld;
-    const direction = rewindHeld ? -1 : 1;
+    const direction = rewindHeld ? -(this.course?.rewindRate ?? 1) : 1;
 
     // The first shower is triggered by five seconds of the chase, even if
     // Shift was used in the dry opening. Its timestamp then belongs to the
@@ -361,11 +384,18 @@ class Chase {
     }
     this.environmentTime = Math.max(0, this.environmentTime + dt * direction);
     this.elapsed += dt;
-    if (this.timeLeft < 1e-8) this.elapsed = ROUND_TIME;
+    if (this.timeLeft < 1e-8) this.elapsed = this.duration;
 
     const wetness = this.wetness;
-    this.waves.update(this.environmentTime,this.rewinding,this.firstRainOnDial+WIND_START_AGE,this.firstRainOnDial+HEAVY_RAIN_AGE);
-    this.port.updateCargo(this,dt);
+    if (this.course) {
+      this.course.updateEnvironment(this);
+      if(this.weatherPhase==="wind"){
+        this.waves.update(this.course.localTime(this.environmentTime),this.rewinding,this.course.sky.wind,this.course.sky.after);
+      } else this.waves.active.length=0;
+    } else {
+      this.waves.update(this.environmentTime,this.rewinding,this.firstRainOnDial+WIND_START_AGE,this.firstRainOnDial+HEAVY_RAIN_AGE);
+      this.port.updateCargo(this,dt);
+    }
     for (const runner of [this.player,this.target]) {
       if (runner.clearedWave!==null) {
         const crest=this.waves.at(runner);
@@ -373,9 +403,9 @@ class Chase {
       }
     }
     this.harbour.tick(this.elapsed, dt);
-    this.meadow.move(this.elapsed,dt);
+    if (!this.course) this.meadow.move(this.elapsed,dt);
     this.orchard.grow(this.weatherPhase, wetness, this.elapsed, dt, this.meadow);
-    const playerSpeed = 6.35 * terrainPace(this.player, wetness, this.weatherPhase) * this.waves.pace(this.player,this.elapsed)
+    const playerSpeed = 6.35 * this.surfacePace(this.player, wetness) * this.waves.pace(this.player,this.elapsed)
       * runnerSpeedFactor(this.player, this.elapsed, dt);
 
     const oldPlayerDistance = this.player.distance;
@@ -391,11 +421,18 @@ class Chase {
     this.orchard.checkLogs(this.target, oldTargetDistance, oldTargetHeight, this.elapsed);
     this.player.travelSpeed = Math.max(0, playerTravel/dt);
     this.target.travelSpeed = Math.max(0, (this.target.distance-oldTargetDistance)/dt);
+    if(this.course){
+      this.course.updateLook(this,dt);
+      const frame=this.course.frame(this);
+      this.course.updateCargo(this,previousClock,dt,frame);
+      this.course.storm(this,previousClock,frame);
+    }
     this.moveStones(dt, playerTravel, oldTargetDistance, oldTargetZ);
     this.port.moveShots(this,dt,oldPlayerDistance,oldPlayerZ,oldTargetDistance,oldTargetZ);
-    this.orchard.lightning(this, previousAge);
+    if(!this.course)this.orchard.lightning(this, previousAge);
     this.orchard.collectFruit(this, oldPlayerDistance, oldTargetDistance);
-    this.meadow.gather(this,oldPlayerDistance);
+    if (this.course) this.course.gather(this,oldPlayerDistance);
+    else this.meadow.gather(this,oldPlayerDistance);
     this.port.visit(this,oldPlayerDistance,oldTargetDistance,oldPlayerZ,oldTargetZ);
     this.port.planAttack(this,"sling");
     this.port.planAttack(this,"gun");

@@ -61,10 +61,10 @@ class MeadowAnimals {
 }
 
 class SeaWaves {
-  constructor(random) {
+  constructor(random, duration = ROUND_TIME) {
     this.crests = [];
     let at = .7 + random();
-    while (at < ROUND_TIME) {
+    while (at < duration) {
       const direction = random() < .5 ? -1 : 1;
       this.crests.push({
         id: this.crests.length, birth: at, direction, speed: 4.6 + random() * 2.1,
@@ -131,13 +131,14 @@ class SeaWaves {
     const crest = this.at(runner);
     if (!crest) return;
     if (crest.direction < 0) runner.clearedWave = crest.wave.id;
-    else {
+    else if (this.surfExposed !== false) {
       runner.surfed?.add(crest.wave.id);
       runner.surfUntil = now + 1.45;
     }
   }
 
   pace(runner, now) {
+    if(this.surfExposed===false)return 1;
     if (terrainAt(runner.distance) !== "sea") return 1;
     const crest = this.at(runner);
     const opposed = crest && crest.direction < 0 && crest.wave.id !== runner.clearedWave &&

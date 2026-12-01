@@ -100,22 +100,25 @@ function drawStormHazards(scene, game) {
   for (const slot of game.orchard.strikes) {
     if (slot.position === null) continue;
     const x = scene.toX(nearestOnTrack(slot.position, centre));
+    if(game.course && (x < -scale*1.5 || x > width+scale*1.5)) continue;
     const ground = scene.toY(surfaceElevation(slot.position));
     if (slot.struckAt === null) {
-      const left = slot.impact - game.rainAge;
+      if(game.course && slot.mode!=="ambient" && slot.mode!=="rod")continue;
+      const left = slot.impact - (game.course?game.environmentTime:game.rainAge);
       if (left <= 0 || left > LIGHTNING_WARNING) continue;
       const pulse = 1 - left / LIGHTNING_WARNING;
       const radius = STRIKE_RADIUS * scale;
       oval(ctx, x, ground+1, radius, Math.max(4,scale*.12), "rgba(194,57,44,"+(0.20+pulse*.3)+")");
       stroke(ctx, [[x-radius,ground],[x+radius,ground]], "#a6362b", 2);
-      const y = ground - Math.max(30, scale*.75);
+      const pole = game.course && slot.mode==="rod";
+      const y = pole ? ground-SHOP_FLAG_TOP*scale-36 : ground-Math.max(30, scale*.75);
       const seconds = (Math.ceil(left*10)/10).toFixed(1) + "s";
       const label = (x < 0 ? "‹ " : "") + seconds + (x > width ? " ›" : "");
       ctx.font = 'bold 13px Consolas, sans-serif';
       const half = Math.ceil((ctx.measureText(label).width + 33) / 2);
       const marker = Math.max(half + 3, Math.min(width - half - 3, x));
       const groundX = Math.max(2, Math.min(width - 2, x));
-      stroke(ctx, [[marker,y+10],[groundX,ground-3]], "#aa3028", 2);
+      stroke(ctx, [[marker,y+10],[groundX,pole?ground-SHOP_FLAG_TOP*scale-4:ground-3]], "#aa3028", 2);
       ctx.beginPath();
       ctx.roundRect(marker-half, y-12, half*2, 24, 5);
       ctx.fillStyle = "#fff0dd";
@@ -135,11 +138,12 @@ function drawStormHazards(scene, game) {
       if (age < 0 || age > 0.34 || x < -scale || x > width+scale) continue;
       ctx.save();
       ctx.globalAlpha = 1 - age / 0.34;
+      const boltEnd=game.course&&slot.mode==="rod"?ground-SHOP_FLAG_TOP*scale:ground;
       const line = [[x + scale*0.55, 0]];
       for (let i = 1; i < 9; i++) {
-        line.push([x + (noise(slot.position+i)-0.5)*scale*1.5, ground*i/9]);
+        line.push([x + (noise(slot.position+i)-0.5)*scale*1.5, boltEnd*i/9]);
       }
-      line.push([x, ground]);
+      line.push([x, boltEnd]);
       stroke(ctx, line, "#8795a8", 8);
       stroke(ctx, line, "#fff5c3", 3.5);
       const [branchX, branchY] = line[4];
@@ -174,7 +178,7 @@ function drawRunnerStatus(scene, game, runner, player) {
     progress=1; accent="#deb275";
   } else if (runner.guardFlashUntil>now) {
     label="护盾抵挡"; progress=(runner.guardFlashUntil-now)/.75; accent="#99cfcc";
-  } else if (runner.surfUntil>now && terrainAt(runner.distance)==="sea") {
+  } else if (game.waves.surfExposed!==false && runner.surfUntil>now && terrainAt(runner.distance)==="sea") {
     label="乘浪加速"; progress=(runner.surfUntil-now)/1.45; accent="#9ad6cb";
   } else if (runner.boostUntil > now) {
     label = runner.boostSource==="supply"?"补给加速":"果实加速";

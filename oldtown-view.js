@@ -13,7 +13,7 @@ function townBeam(ctx, x0, y0, x1, y1, width, colour = "#674f3b") {
 
 function drawTownHorizon(scene, origin) {
   const { ctx, scale, width } = scene;
-  if (scene.toX(origin + 50) < 0 || scene.toX(origin - 9) > width) return;
+  if (scene.toX(origin + COURSE.road-COURSE.yard+3) < 0 || scene.toX(origin - 9) > width) return;
   const mast = scene.toX(origin - 4.5), hull = scene.toY(PIER_LEVEL) - 2.0 * scale;
   if (mast > -4 * scale && mast < width + 4 * scale) {
     polygon(ctx, [[mast - 2.2 * scale, hull], [mast + 2.35 * scale, hull - .14 * scale],
@@ -25,7 +25,8 @@ function drawTownHorizon(scene, origin) {
   }
   // Two receding rows of crooked gables and a harbour watchtower.
   for (let row = 0; row < 2; row++) {
-    for (let i = 0; i < 15; i++) {
+    const count=LONG_ROUTE?Math.ceil((COURSE.road-COURSE.yard+8)/4.05):15;
+    for (let i = 0; i < count; i++) {
       const d = origin - 7 + i * 4.05 + row * 1.7, x = scene.toX(d);
       if (x < -5 * scale || x > width + 5 * scale) continue;
       const w = scale * (2.1 + noise(i + row * 40) * 1.15);
@@ -187,9 +188,9 @@ function drawTownHouse(scene, origin, house, index, game) {
     }
   }
   if (seenInside) workshop(ctx, w, e + upperStorey, floor, index);
-  if (index === 0) {
-    const gate = 3.35 - house.a, fy = floor(gate);
-    const open = Math.max(0, Math.min(1, (game.port.cache.position - COURSE.yard - 3.35) / 1.05));
+  if (index === (LONG_ROUTE?2:0)) {
+    const gate = game.port.cacheHome-COURSE.yard-house.a, fy = floor(gate);
+    const open = Math.max(0, Math.min(1, (game.port.cache.position-game.port.cacheHome) / 1.05));
     ctx.fillStyle = "#4c493b";
     ctx.fillRect(gate - .57, fy - .86, 1.14, .86);
     ctx.fillStyle = "#887356";
@@ -342,7 +343,9 @@ function drawTreadwheel(scene, origin, game) {
   const x = scene.toX(origin + CRANE.foot - COURSE.yard), ground = scene.toY(PIER_LEVEL);
   if (x < -4 * scale || x > width + 5 * scale) return;
   const tip = CRANE.tip - CRANE.foot, h = CRANE.tipHeight, pose = game.port.hoist;
-  const crateX = pose.x - CRANE.foot, crateTop = PIER_LEVEL - pose.bottom - game.port.suspended.height;
+  const box = game.port.suspended, attached = box.attached ?? !(box.dropProgress > 0);
+  const crateX = (game.course && attached && box.brokenAt===null ? box.position : pose.x) - CRANE.foot;
+  const crateTop = PIER_LEVEL - pose.bottom - box.height;
   ctx.save();
   ctx.translate(x, ground);
   ctx.scale(scale, scale);
@@ -402,7 +405,7 @@ function drawTreadwheel(scene, origin, game) {
     oval(ctx, px, py, .12, .13, "#554d39");
     oval(ctx, px, py, .06, .066, "#b7a16d");
   }
-  const intact = game.port.suspended.brokenAt === null;
+  const intact = box.brokenAt === null && attached;
   const hookY = crateTop - .33;
   stroke(ctx, [[tip - .04, -h], [crateX - .052, hookY]], "#7c6646", .045);
   stroke(ctx, [[tip + .065, -h], [crateX + .045, hookY]], "#c7ac72", .042);
@@ -416,7 +419,7 @@ function drawTreadwheel(scene, origin, game) {
 
 function drawOldPort(scene, start, game) {
   const origin = start + COURSE.yard;
-  if (scene.toX(origin + 49) < 0 || scene.toX(origin - 9) > scene.width) return;
+  if (scene.toX(origin + COURSE.road-COURSE.yard+2) < 0 || scene.toX(origin - 9) > scene.width) return;
   for (let i = 0; i < TOWN_HOUSES.length; i++)drawTownHouse(scene, origin, TOWN_HOUSES[i], i, game);
   drawTownPaving(scene, origin, game);
   drawTreadwheel(scene, origin, game);

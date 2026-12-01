@@ -58,8 +58,8 @@ class TrackEnvironment {
   constructor(random) {
     this.random = random;
     this.distantTreeWarned = false;
-    this.trees = [createTree(1.35,.44,.73,true), createTree(18.5,.30,.64,false),
-      createTree(35.6,.58,.62,false), createTree(52.2,.67,.69,false)];
+    this.trees = [createTree(1.35,.44,.73,true), createTree(LONG_ROUTE?33:18.5,.30,.64,false),
+      createTree(LONG_ROUTE?85:35.6,.58,.62,false), createTree(LONG_ROUTE?108:52.2,.67,.69,false)];
     // Forecast slots live on the weather clock. A location is chosen once,
     // when its warning first appears, and stays fixed as the camera moves.
     this.strikes = [];
@@ -76,7 +76,7 @@ class TrackEnvironment {
       tree.wetness = wetness;
       if (tree.condition === "standing") {
         const growthRate = 0.006 + 0.112 * tree.rainfall + 0.006 * tree.wetness;
-        tree.growth = Math.min(1, tree.growth + growthRate * dt);
+        tree.growth = this.course ? this.course.growthAt(tree,this.course.clock) : Math.min(1, tree.growth + growthRate * dt);
       }
       if (tree.condition === "burning" && now - tree.ignitedAt >= TREE_BURN_TIME) tree.condition = "falling";
       if (tree.condition === "falling") {
@@ -89,6 +89,10 @@ class TrackEnvironment {
       }
       for (const fruit of tree.fruits) {
         fruit.wetness = fruit.state === "ground" ? tree.wetness : tree.rainfall;
+        if(this.course && tree.condition==="standing"){
+          this.course.growFruit(tree,fruit);
+          continue;
+        }
         if (fruit.state === "bud" && tree.condition === "standing" && tree.growth >= fruit.ripensAt) fruit.state = "ripe";
         if (phase==="wind" && fruit.state==="ripe") {
           this.dropFruit({fruit, x:fruitDistance(tree,fruit), y:fruitHeight(tree,fruit)});
@@ -121,6 +125,7 @@ class TrackEnvironment {
   }
 
   dropFruit(hit) {
+    if(this.course)hit.fruit.knocked={at:this.course.clock,x:trackPosition(hit.x),y:hit.y};
     hit.fruit.position = trackPosition(hit.x);
     hit.fruit.height = hit.y;
     hit.fruit.fallSpeed = 0;
@@ -151,7 +156,7 @@ class TrackEnvironment {
   chooseStrikeSpot(game, slot) {
     const ahead = game.player.distance + 9 + this.random()*6;
     const merchant=game.port.merchant;
-    if (merchant.hasGun && !merchant.forecasted && [game.player,game.target].some(r=>{
+    if (!game.course && merchant.hasGun && !merchant.forecasted && [game.player,game.target].some(r=>{
       const aheadOfRunner=nearestOnTrack(merchant.position,r.distance)-r.distance;
       const approach=aheadOfRunner/Math.max(1,r.travelSpeed||0);
       return approach>1.8 && approach<LIGHTNING_WARNING+MERCHANT_STUN-.3;
@@ -181,7 +186,7 @@ class TrackEnvironment {
     const wildlife = game.meadow.animals.filter(a=>a.state==="alive" &&
       Math.abs(nearestOnTrack(a.position,ahead)-ahead)<13);
     if(wildlife.length)landmarks.push(nearestOnTrack(wildlife[Math.floor(this.random()*wildlife.length)].position,ahead));
-    if (merchant.hasGun && merchant.stunnedUntil<=game.elapsed) landmarks.push(nearestOnTrack(merchant.position,ahead));
+    if (!game.course && merchant.hasGun && merchant.stunnedUntil<=game.elapsed) landmarks.push(nearestOnTrack(merchant.position,ahead));
     for (const tree of this.trees) {
       if (tree.condition === "standing") landmarks.push(nearestOnTrack(tree.position, ahead));
     }
@@ -205,12 +210,19 @@ class TrackEnvironment {
     if (age < HEAVY_RAIN_AGE || age >= RAIN_END_AGE) return;
     for (const slot of this.strikes) {
       if (slot.struckAt !== null || age < slot.warning) continue;
-      if (slot.position === null) slot.position = this.chooseStrikeSpot(game, slot);
+      if (slot.position === null) {
+        slot.position = this.chooseStrikeSpot(game, slot);
+      }
       if (previousAge >= slot.impact || age < slot.impact) continue;
       slot.struckAt = game.elapsed;
-      const waterHit = game.harbour.strike(slot.position, game.elapsed);
+      this.impact(game,slot,true);
+    }
+  }
+
+  impact(game,slot,hitShop) {
+      const waterHit = game.harbour.strike(slot.position, game.elapsed, slot.damagedBoats);
       game.meadow.killInSpan(slot.position,-STRIKE_RADIUS,STRIKE_RADIUS);
-      game.port.lightning(slot.position,game.elapsed);
+      if(hitShop)game.port.lightning(slot.position,game.elapsed);
       for (const runner of [game.player, game.target]) {
         const conducted = waterHit && isSwimming(runner);
         const direct = Math.abs(nearestOnTrack(slot.position, runner.distance) - runner.distance) <= STRIKE_RADIUS;
@@ -225,7 +237,6 @@ class TrackEnvironment {
           if (fruit.state === "bud" || fruit.state === "ripe") fruit.state = "scorched";
         }
       }
-    }
   }
 
   logAhead(distance, reach) {

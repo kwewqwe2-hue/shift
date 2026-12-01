@@ -35,13 +35,65 @@ function drawCritter(ctx, x, y, scale, animal, still = false) {
 function drawMeadowAnimals(scene, game) {
   const { ctx, scale, width } = scene;
   for (const a of game.meadow.animals) {
+    if(game.course) {
+      const x=scene.toX(nearestOnTrack(a.home,scene.left+width/(2*scale)));
+      if(x>-3*scale && x<width+3*scale)paintBurrow(ctx,a,x,scene.toY(landElevation(a.home)),scale,game.environmentTime);
+      continue;
+    }
+    const size=Math.max(22,scale);
     if (a.state !== "alive" && a.state !== "dead") continue;
     const d = nearestOnTrack(a.position, scene.left + width / (2 * scale)), x = scene.toX(d);
     if (x < -20 || x > width + 20) continue;
     const y = scene.toY(landElevation(d));
     oval(ctx, x, y + 1, scale * .28, Math.max(1, scale * .042), "#56614b62");
-    drawCritter(ctx, x, y, Math.max(22, scale), a);
+    drawCritter(ctx,x,y,size,a);
   }
+}
+
+function paintBurrow(ctx,a,x,y,scale,clock) {
+  const rim=Math.max(25,scale), size=Math.max(29,scale);
+  ctx.save();
+  oval(ctx,x,y+2,rim*.61,rim*.19,"#807054");
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(x-rim*.50,y);
+  ctx.bezierCurveTo(x-rim*.52,y+rim*.34,x-rim*.18,y+rim*.41,x+rim*.14,y+rim*.38);
+  ctx.quadraticCurveTo(x+rim*.46,y+rim*.32,x+rim*.48,y);
+  ctx.quadraticCurveTo(x,y-rim*.16,x-rim*.50,y);
+  ctx.fillStyle="#403f30";ctx.fill();ctx.clip();
+  if(a.water>.002){
+    const top=y+rim*(.37-.40*a.water);
+    ctx.fillStyle="#7aa4a7";ctx.fillRect(x-rim,top,rim*2,rim);
+    stroke(ctx,[[x-rim*.5,top+1],[x-rim*.11,top-1],[x+rim*.45,top]],"#d0e8db",Math.max(1.3,rim*.028));
+  }
+  ctx.restore();
+  for(const side of [-1,1])stroke(ctx,[[x+side*rim*.48,y],[x+side*rim*.58,y-rim*.16]],"#66734d",1.7);
+  if(a.water>.01) {
+    const level=a.water;
+    stroke(ctx,[[x-rim*1.18,y-rim*.08],[x-rim*.77,y-rim*.045],[x-rim*.49,y],[x-rim*.40,y+rim*(.33-.35*level)]],"#a9d5cf",Math.max(1.5,level*rim*.055));
+    const drift=(clock*1.5)%1;
+    oval(ctx,x-rim*(1.12-.75*drift),y+rim*.021,rim*.059,rim*.023,"#e0ece0");
+  }
+  if(!["sheltered","flooding","carried","spent"].includes(a.state)) {
+    const dx=(a.position-a.home)*scale, reveal=a.emergence || 0;
+    const sink=a.species==="hare"?(1-reveal)*(.77-.28*(a.ears||0)):(1-reveal)*.45;
+    ctx.beginPath();ctx.rect(x-size*1.2,y-2*size,size*3.5,size*2+1);ctx.clip();
+    drawCritter(ctx,x+dx,y+size*sink,size,a,a.state!=="alive");
+  }
+  ctx.restore();
+}
+
+function drawBurrowInset(scene,game,box) {
+  const {ctx}=scene, a=game.meadow.animals[0];
+  ctx.save();ctx.globalAlpha=box.alpha;ctx.translate(box.x,box.y);
+  ctx.fillStyle="#e9ead5";ctx.strokeStyle="#556e60";ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(0,0,box.width,box.height,7);ctx.fill();ctx.stroke();ctx.clip();
+  const ground=box.height*.67;
+  ctx.fillStyle="#a2ab7f";ctx.fillRect(0,ground,box.width,box.height-ground);
+  stroke(ctx,[[0,ground],[box.width,ground]],"#617d58",2);
+  ctx.fillStyle="#354c40";ctx.font='600 11px "Microsoft YaHei", sans-serif';ctx.textAlign="left";
+  ctx.fillText("身后 · 兔洞",8,15);
+  paintBurrow(ctx,a,box.width*.40,ground,box.scale,game.environmentTime);
+  ctx.restore();
 }
 
 function drawCrests(scene, game, lap) {
@@ -119,7 +171,7 @@ function drawCache(scene, x, y, box, now) {
     stroke(ctx, [[-.47, -h + .07], [.46, -.065]], "#d2b887", .072);
     stroke(ctx, [[.46, -h + .07], [-.47, -.065]], "#d2b887", .072);
     stroke(ctx, [[-.49, -h * .45], [.49, -h * .45]], "#766142", .032);
-    if (box.kind==="suspended") {
+    if (box.kind==="suspended" && !(box.dropProgress>=1)) {
       for(const side of [-.34,.34]) stroke(ctx,[[side,-h],[side,.005]],"#dcc389",.05);
     }
   } else {
@@ -133,6 +185,27 @@ function drawCache(scene, x, y, box, now) {
     }
   }
   ctx.restore();
+}
+
+function drawMerchant(ctx, x, y, scale, down, hasGun) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  if (down) ctx.rotate(-1.07);
+  stroke(ctx, [[-.13, -.66], [-.18, -.04]], "#4c5049", .14);
+  stroke(ctx, [[.1, -.65], [.20, -.045]], "#4c5049", .14);
+  polygon(ctx, [[-.22, -.62], [-.18, -1.28], [.18, -1.30], [.27, -.59]], "#aa895c");
+  drawFace(ctx, .04, -1.48, "#ad8063", .25);
+  stroke(ctx, [[-.20, -1.61], [.27, -1.61]], "#514f44", .086);
+  if (hasGun && !down) drawEmitter(ctx, .25, -.89, 1);
+  ctx.restore();
+  if (hasGun && down) {
+    ctx.save();
+    ctx.translate(x + .35 * scale, y - .26 * scale);
+    ctx.scale(scale * 1.45, scale * 1.45);
+    drawEmitter(ctx, 0, 0, 1);
+    ctx.restore();
+  }
 }
 
 function drawPortObjects(scene, game) {
@@ -149,33 +222,47 @@ function drawPortObjects(scene, game) {
         }
       }
       drawCache(scene,x,y,box,game.elapsed);
+      if (box.brokenAt===null && box.breakable===false) {
+        stroke(ctx,[[x-scale*.47,y-scale*box.height*.52],[x+scale*.47,y-scale*box.height*.52]],"#555950",Math.max(2,scale*.085));
+        if(game.elapsed-box.bouncedAt<.24)stroke(ctx,[[x-scale*.23,y-scale*.9],[x-scale*.34,y-scale*1.07]],"#fff1bd",3);
+      }
     }
   }
   const m = game.port.merchant, x = scene.toX(nearestOnTrack(m.position, centre)), y = scene.toY(landElevation(m.position));
+  if(game.course && x>-4*scale && x<width+2*scale) {
+    const px=x+SHOP_POLE_OFFSET*scale, top=y-SHOP_FLAG_TOP*scale, flagW=shopFlagWidth(scale)*scale;
+    stroke(ctx,[[x-1.1*scale,y],[x-1.1*scale,y-2.25*scale],[x+.62*scale,y-2.25*scale]],"#6d5947",Math.max(2,.07*scale));
+    polygon(ctx,[[x-1.35*scale,y-2.36*scale],[x+.60*scale,y-2.36*scale],[x+.94*scale,y-2.09*scale],[x-1.48*scale,y-2.09*scale]],"#93846a");
+    ctx.fillStyle="#947854";ctx.fillRect(x-1.08*scale,y-.75*scale,.79*scale,.75*scale);
+    stroke(ctx,[[x-1.17*scale,y-.78*scale],[x-.24*scale,y-.78*scale]],"#614e3b",Math.max(2,.10*scale));
+    stroke(ctx,[[px,y+1],[px,top]],"#455855",Math.max(2,scale*.085));
+    oval(ctx,px,top-1,Math.max(2,scale*.08),Math.max(2,scale*.08),"#c6ad75");
+    polygon(ctx,[[px,top+3],[px+flagW,top+4],[px+flagW-5,top+12],[px+flagW,top+20],[px,top+19]],"#685b42");
+    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.font='600 11px "Microsoft YaHei", sans-serif';ctx.fillStyle="#fff1c8";
+    ctx.fillText("武器商店",px+flagW*.48,top+11);ctx.restore();
+  }
   if (x > -70 && x < width + 70) {
     const down = m.stunnedUntil > game.elapsed;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    if (down) ctx.rotate(-1.07);
-    stroke(ctx, [[-.13, -.66], [-.18, -.04]], "#4c5049", .14);
-    stroke(ctx, [[.1, -.65], [.20, -.045]], "#4c5049", .14);
-    polygon(ctx, [[-.22, -.62], [-.18, -1.28], [.18, -1.30], [.27, -.59]], "#aa895c");
-    drawFace(ctx, .04, -1.48, "#ad8063", .25);
-    stroke(ctx, [[-.20, -1.61], [.27, -1.61]], "#514f44", .086);
-    if (m.hasGun && !down) drawEmitter(ctx, .25, -.89, 1);
-    ctx.restore();
-    if (m.hasGun && down) {
-      ctx.save();
-      ctx.translate(x + .35 * scale, y - .26 * scale);
-      ctx.scale(scale * 1.45, scale * 1.45);
-      drawEmitter(ctx, 0, 0, 1);
-      ctx.restore();
+    drawMerchant(ctx, x, y, scale, down, m.hasGun);
+    if(game.course && !down) {
+      if(x>=0 && x<=width){
+        ctx.save();ctx.font='600 11px "Microsoft YaHei", sans-serif';
+        const half=ctx.measureText("我的枪可不会卖给穷鬼。").width/2+6;
+        ctx.restore();
+        const left=x-1.48*scale-7-half;
+        const right=x+(SHOP_POLE_OFFSET+shopFlagWidth(scale))*scale+7+half;
+        const fitsLeft=left>=half+2, fitsRight=right+half<=width-2;
+        const tx=fitsLeft?left:Math.min(width-half-2,right);
+        const ty=fitsLeft||fitsRight?y-1.52*scale-9:y-SHOP_FLAG_TOP*scale-34;
+        worldTag(ctx,tx,ty,"除非我死了，","#596151");
+        worldTag(ctx,tx,ty+18,"我的枪可不会卖给穷鬼。","#596151");
+      }
+    } else {
+      const text = down ? (m.hasGun ? "可拾取 · 两发" : "眩晕中") : "军火商";
+      worldTag(ctx, x, y - scale * (down ? .88 : 1.94), text, down ? "#9b6342" : "#566458");
     }
-    const text = down ? (m.hasGun ? "可拾取 · 两发" : "眩晕中") : "军火商";
-    worldTag(ctx, x, y - scale * (down ? .88 : 1.94), text, down ? "#9b6342" : "#566458");
   }
-  if (!game.port.slingTaken) {
+  if (!game.port.slingTaken && game.port.slingExposed !== false) {
     const sx = scene.toX(nearestOnTrack(game.port.slingPosition, centre));
     if (sx > -20 && sx < width + 20) {
       ctx.save();

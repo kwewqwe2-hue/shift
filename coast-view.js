@@ -82,7 +82,7 @@ function drawWater(scene, start, end, game) {
   const edge = [];
   for (let x=left;x<right;x+=8) {
     const wave = (scene.left+x/scale)*2.3-game.environmentTime*2.6;
-    edge.push([x,y+Math.sin(wave)*1.5+Math.sin(wave*.6)*.6]);
+    edge.push([x,game.course&&game.weatherPhase==="storm"?y:y+Math.sin(wave)*1.5+Math.sin(wave*.6)*.6]);
   }
   edge.push([right,y]);
   polygon(ctx,[...edge,[right,height],[left,height]],deep);
@@ -142,30 +142,60 @@ function drawRoadSign(scene, d, key, caption) {
   ctx.restore();
 }
 
+function drawRunoff(scene,game,origin) {
+  const {ctx,scale,width}=scene,c=game.course;
+  const from=Math.max(132,scene.left-origin-1),to=Math.min(162,scene.left+width/scale-origin+1);
+  if(from>=to)return;
+  const line=[];
+  for(let x=from;x<to+.3;x+=.3)line.push([scene.toX(origin+x),scene.toY(landElevation(x))+scale*.25]);
+  if(line.length<2)return;
+  stroke(ctx,line,"#776e51",Math.max(2,scale*.115));
+  if(c.ditchFill>.01)stroke(ctx,line,"#81a6a1",Math.max(1,c.ditchFill*scale*.082));
+  for(let d=Math.max(from,CHANNEL.start);d<Math.min(to,CHANNEL.end);d+=.30) {
+    const depth=c.poolDepth(d);if(depth<=.015)continue;
+    const next=Math.min(d+.31,CHANNEL.end),x=scene.toX(origin+d),end=scene.toX(origin+next);
+    const y=scene.toY(landElevation(d)),y2=scene.toY(landElevation(next));
+    polygon(ctx,[[x,y-1],[end,y2-1],[end,y2+scale*(.08+.22*depth)],[x,y+scale*(.08+.22*depth)]],tint([155,174,149],[85,139,150],depth));
+    if(Math.floor(d*3)%4===0)stroke(ctx,[[x,y+2],[end,y2+2]],"#d6e6d2",1.4);
+  }
+}
+
 function drawCourse(scene, game) {
   drawCoastalHorizon(scene,game);
   for(let lap=scene.firstLap;lap<=scene.lastLap;lap++) {
     const start = lap*TRACK_LENGTH;
     drawTownHorizon(scene,start+COURSE.yard);
     drawWater(scene,start+COURSE.nearPier,start+COURSE.yard,game);
-    drawCrests(scene,game,lap);
+    if(!game.course || game.weatherPhase==="wind")drawCrests(scene,game,lap);
     drawLandStrip(scene,start,start+COURSE.nearPier,true,game.wetness);
     drawLandStrip(scene,start+COURSE.road,start+TRACK_LENGTH,false,game.wetness);
     drawPier(scene,start+COURSE.nearPier,start+COURSE.sea);
     drawPier(scene,start+COURSE.farPier,start+COURSE.yard);
     drawOldPort(scene,start,game);
-    for(const p of PUDDLES) {
-      if(game.wetness<=0.01) break;
+    if(game.course)drawRunoff(scene,game,start);
+    const fill=game.wetness;
+    for(const p of (game.course ? [] : PUDDLES)) {
+      if(fill<=0.01) break;
       const x=scene.toX(start+p.centre), y=scene.toY(0)+scene.scale*.075;
-      const half=puddleHalfWidth(p,game.wetness)*scene.scale, depth=scene.scale*(.02+game.wetness*.08);
+      const half=puddleHalfWidth(p,fill)*scene.scale, depth=scene.scale*(.02+fill*(game.course ? .19 : .08));
       if(x+half<0||x-half>scene.width) continue;
       oval(scene.ctx,x,y,half,depth,"#82a4a2");
       oval(scene.ctx,x-half*.14,y-depth*.18,half*.64,depth*.27,"#dbe7d4aa");
     }
-    drawRoadSign(scene,start+8,"Shift · 按住","让天气倒流");
-    drawRoadSign(scene,start+22,"途经小动物","拾取后可连续投掷");
-    drawRoadSign(scene,start+43,"左键 · 投掷","打落红果或击中对手");
-    drawRoadSign(scene,start+COURSE.sea-2,"空格 · 登船","浪上起跳可借力");
+    if(game.course) {
+      if(game.course.pebblesExposed && !game.course.pebblesTaken) {
+        const at=start+game.course.pebbleBank,x=scene.toX(at),y=scene.toY(landElevation(at));
+        for(const n of [-1,1]) {
+          oval(scene.ctx,x+n*scene.scale*.18,y-3,Math.max(3,scene.scale*.12),Math.max(2,scene.scale*.075),"#5a5e57");
+          stroke(scene.ctx,[[x+n*scene.scale*.18-2,y-5],[x+n*scene.scale*.18+1,y-5]],"#dde1cf",1.2);
+        }
+      }
+    } else {
+      drawRoadSign(scene,start+8,"Shift · 按住","让天气倒流");
+      drawRoadSign(scene,start+22,"途经小动物","拾取后可连续投掷");
+      drawRoadSign(scene,start+43,"左键 · 投掷","打落红果或击中对手");
+    }
+    if(!game.course)drawRoadSign(scene,start+COURSE.sea-2,"空格 · 登船","浪上起跳可借力");
     townWaymark(scene,start+COURSE.yard);
   }
 }
@@ -220,9 +250,10 @@ function drawBoats(scene,game) {
       if(x < -2*scale || x>width+2*scale) continue;
       const bob=Math.sin(game.environmentTime*2.55+boat.id)*scale*.025;
       const waterY=scene.toY(SEA_LEVEL+boat.swell), y=waterY+bob;
+      if(boat.grounded)stroke(ctx,[[x-scale*.9,y-scale*.25],[x-scale*1.52,y-scale*.45],[x-scale*1.55,y-scale*.62]],"#8e794f",2);
       ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
       if(!boat.hp) {ctx.globalAlpha=Math.max(0,1-sinking/1.1);ctx.translate(0,sinking*.75);ctx.rotate(sinking*.55);}
-      if(boat.driver && boat.speed>0.2) {
+      if(boat.driver && boat.speed>0.2 && !(game.course&&game.weatherPhase==="storm")) {
         stroke(ctx,[[-1.20,.03],[-1.72,.09],[-2.18,.05]],"#d6ece0",.065);
         stroke(ctx,[[-1.32,.16],[-1.87,.20]],"#c2e0d9",.045);
       }

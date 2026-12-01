@@ -2,8 +2,14 @@
 
 // Positions are distances around the ring. The empty return road rises gently
 // to the starting elevation, so neither the scenery nor the camera jumps at a lap.
-const TRACK_LENGTH = 208;
-const COURSE = Object.freeze({ slope: 62, nearPier: 77, sea: 82, farPier: 120, yard: 129, road: 176, levelAgain: 204 });
+// Each page or simulation has an immutable layout. Standalone studies and
+// the original comparison load the original geometry.
+const LONG_ROUTE = typeof document === "undefined" ? globalThis.chaseLayout === "long" :
+  document.documentElement.dataset.chase === "long" && new URLSearchParams(location.search).get("version") !== "original";
+const TRACK_LENGTH = LONG_ROUTE ? 560 : 208;
+const COURSE = Object.freeze(LONG_ROUTE ?
+  { slope:120, nearPier:168, sea:180, farPier:300, yard:318, road:534, levelAgain:554 } :
+  { slope:62, nearPier:77, sea:82, farPier:120, yard:129, road:176, levelAgain:204 });
 const PIER_LEVEL = -3.1;
 const SEA_LEVEL = PIER_LEVEL - 0.62;
 const DECK_LEVEL = SEA_LEVEL + 0.43;
@@ -31,7 +37,7 @@ function landElevation(distance) {
   if (d < COURSE.nearPier) return PIER_LEVEL * smoothProgress((d - COURSE.slope) / (COURSE.nearPier - COURSE.slope));
   if (d < COURSE.yard) return PIER_LEVEL;
   if (d < COURSE.road) {
-    const x = d - COURSE.yard;
+    const x = (d - COURSE.yard) * (LONG_ROUTE ? 46/181 : 1);
     return PIER_LEVEL + 1.06 * (smoothProgress((x-6.5)/4.5) - smoothProgress((x-15)/5))
       + 1.05 * (smoothProgress((x-25)/6) - smoothProgress((x-38)/7));
   }
@@ -56,7 +62,7 @@ function terrainPace(runner, wetness, phase) {
   const wind = phase === "wind" ? GALE_PACE : 1;
   if (runner.boat) return 1.42 * wind;
   const terrain = terrainAt(runner.distance);
-  if (terrain === "sea") return (runner.jumpOrigin === "land" ? 1 : 0.34) * wind;
+  if (terrain === "sea") return (runner.jumpOrigin === "land" ? 1 : (runner.swimPace ?? 0.34)) * wind;
   if (terrain !== "slope") {
     const polished = terrain === "pier" || terrain === "port" || inWater(runner.distance, wetness);
     return (1 + wetness * (polished ? 0.28 : 0.12)) * wind * (terrain==="port" ? townPace(runner) : 1);
@@ -103,7 +109,7 @@ class Harbour {
   }
 
   damage(boat, now, lightning = false) {
-    if (boat.hp === 0) return;
+    if (boat.hp === 0 || boat.grounded) return;
     boat.hp--;
     boat.hitAt = now;
     if (lightning && boat.burningAt === null) {
@@ -147,7 +153,7 @@ class Harbour {
   }
 
   freeDeckAt(distance, margin = HULL_HALF - 0.12) {
-    return this.boats.find(boat => boat.hp > 0 && boat.state === "moored" &&
+    return this.boats.find(boat => boat.hp > 0 && !boat.grounded && boat.state === "moored" &&
       Math.abs(nearestOnTrack(boat.position, distance) - distance) <= margin);
   }
 
@@ -232,12 +238,16 @@ class Harbour {
     return first;
   }
 
-  strike(position, now) {
+  strike(position, now, damagedBoats) {
     const underBolt = this.boats.filter(boat => boat.hp > 0 &&
       Math.abs(nearestOnTrack(boat.position, position) - position) <= HULL_HALF);
     const openWater = terrainAt(position) === "sea" && underBolt.length === 0;
     if (openWater) this.waterStrikeAt = now;
-    for (const boat of underBolt) this.damage(boat, now, true);
+    for (const boat of underBolt) {
+      if (boat.grounded || damagedBoats?.has(boat.id)) continue;
+      this.damage(boat, now, true);
+      damagedBoats?.add(boat.id);
+    }
     return openWater;
   }
 }

@@ -9,18 +9,28 @@ const TOWN_HOUSES = [
   { a: 22.65, b: 28.15, eave: 2.75, pitch: 1.10, tint: "sand", sign: "驿舍" },
   { a: 29.7, b: 35.7, eave: 3.60, pitch: 1.42, tint: "clay", sign: "行会馆" },
   { a: 37.55, b: 44.4, eave: 3.10, pitch: 1.25, tint: "lime", sign: "船具铺" },
-].map(house => ({ ...house, kind: "roof" }));
+].map((house,i) => {
+  const span = LONG_ROUTE ? [[3,20],[32,50],[63,82],[96,115],[129,149],[161,181]][i] : [house.a,house.b];
+  return { ...house, a:span[0], b:span[1], kind:"roof" };
+});
 
-const TOWN_ACCESS = [
+const TOWN_ACCESS = LONG_ROUTE ? [
+  {a:-5,b:2.5,eave:.92,pitch:0,kind:"deck"},
+  ...TOWN_HOUSES.slice(0,-1).map((h,i)=>({a:h.b+1.5,b:TOWN_HOUSES[i+1].a-1.7,
+    eave:(h.eave+TOWN_HOUSES[i+1].eave)/2-.12,pitch:0,kind:"deck"})),
+  {a:86,b:90,eave:1.05,pitch:0,kind:"deck"}, {a:91.1,b:94.5,eave:1.87,pitch:0,kind:"deck"}
+] : [
   { a: -3.55, b: 1.55, eave: .90, pitch: 0, kind: "deck" },
   { a: 17.3, b: 20.45, eave: 1.24, pitch: 0, kind: "deck" },
   { a: 20.65, b: 22.4, eave: 1.85, pitch: 0, kind: "deck" },
 ];
-const TOWN_WALLS = [
+const TOWN_WALLS = (LONG_ROUTE ? [
+  {a:26.1,b:27.0,rise:.76},{a:88.3,b:89.1,rise:.80},{a:155.1,b:155.9,rise:.84}
+] : [
   { a: 13.28, b: 14.03, rise: .82 },
   { a: 21.13, b: 21.94, rise: .80 },
   { a: 36.25, b: 36.99, rise: .92 },
-].map(wall => ({ ...wall, kind: "wall", pitch: 0 }));
+]).map(wall => ({ ...wall, kind: "wall", pitch: 0 }));
 const TOWN_SURFACES = [...TOWN_HOUSES, ...TOWN_ACCESS, ...TOWN_WALLS];
 const CRANE = Object.freeze({ foot: COURSE.yard - 1.1, tip: COURSE.yard - 3.75, tipHeight: 5.12 });
 const ROOF_BEAM = .13;
@@ -29,7 +39,7 @@ const BODY_CLEARANCE = 1.62;
 function townLocal(distance) { return trackPosition(distance) - COURSE.yard; }
 function townContains(distance) {
   const x = townLocal(distance);
-  return x >= -7.5 && x <= COURSE.road - COURSE.yard + 1;
+  return x >= (LONG_ROUTE?-11:-7.5) && x <= COURSE.road - COURSE.yard + 1;
 }
 
 function streetTop(surface, x) {
@@ -131,7 +141,8 @@ function wantsTownJump(game, runner, pace) {
     if (m.hasGun && m.stunnedUntil > game.elapsed && ahead > 0 && ahead < 13) return false;
     return standing.b - x < Math.max(.72, pace * .27);
   }
-  const takeRoof = (x > -7.4 && x < -4.15) || (x > 14.5 && x < 16.8 && !insideHouse(runner));
+  const takeRoof = (x > (LONG_ROUTE?-9.2:-7.4) && x < -4.15) ||
+    (x > (LONG_ROUTE?82:14.5) && x < (LONG_ROUTE?85.2:16.8) && !insideHouse(runner));
   if (takeRoof) {
     const seekSupplies = runner === game.target && x < 0 && !runner.shield && game.gap > 11.5 &&
       game.port.crates[0].brokenAt === null;
@@ -143,7 +154,7 @@ function wantsTownJump(game, runner, pace) {
 function townObstacleContact(x0, z0, x1, z1) {
   const centre = nearestOnTrack(COURSE.yard, (x0 + x1) / 2);
   const a = x0 - centre, b = x1 - centre;
-  if (Math.max(a, b) < -4 || Math.min(a, b) > 46) return Infinity;
+  if (Math.max(a,b)<TOWN_ACCESS[0].a-.1 || Math.min(a,b)>TOWN_HOUSES.at(-1).b+1.6) return Infinity;
   let hit = Infinity;
   for (const s of TOWN_SURFACES) {
     if (Math.max(a, b) < s.a || Math.min(a, b) > s.b) continue;

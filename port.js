@@ -89,9 +89,11 @@ class CargoPort {
     this.hoist=hoistPose(0,0);
     this.suspended=crate("suspended",this.hoist.x,.84);
     this.suspended.base=this.hoist.bottom;
-    this.cache=crate("cache",COURSE.yard+3.35,.67);
-    this.crates=[crate("ground",COURSE.yard-4.55,.74),crate("ground",COURSE.yard+25.5,.78),this.suspended,this.cache];
-    this.merchant = { position: COURSE.yard + 42.2, stunnedUntil: 0, hasGun: true, forecasted: false };
+    this.cacheHome=COURSE.yard+(LONG_ROUTE?70:3.35);
+    this.cache=crate("cache",this.cacheHome,.67);
+    this.crates=[crate("ground",COURSE.yard+(LONG_ROUTE?52:-4.55),.74),
+      crate("ground",COURSE.yard+(LONG_ROUTE?114:25.5),.78),this.suspended,this.cache];
+    this.merchant = { position: COURSE.yard + (LONG_ROUTE?205:42.2), stunnedUntil: 0, hasGun: true, forecasted: false };
     this.slingPosition = COURSE.farPier + .45;
     this.slingTaken = false;
     this.attacks = { sling: { next: Infinity, aim: null }, gun: { next: Infinity, aim: null } };
@@ -100,6 +102,13 @@ class CargoPort {
 
   updateCargo(game,dt) {
     const age=game.rainAge;
+    if(this.onEnvironmentClock){
+      for(const box of this.crates){
+        if(box.brokenAt!==null && !box.taken && game.environmentTime<box.brokenOnClock-1e-6){
+          box.brokenAt=null;box.loot=null;box.dropSpeed=0;
+        }
+      }
+    }
     const gust=smoothProgress((age-WIND_START_AGE)/1.15)*(1-smoothProgress((age-HEAVY_RAIN_AGE+.9)/.9));
     this.hoist=hoistPose(game.environmentTime,gust);
     if (this.suspended.brokenAt===null) {
@@ -109,7 +118,7 @@ class CargoPort {
     if (this.cache.brokenAt===null) {
       const t=smoothProgress((age-WIND_START_AGE-1.6)/(HEAVY_RAIN_AGE-WIND_START_AGE-1.6));
       this.cache.visible=t>.005;
-      this.cache.position=COURSE.yard+3.35+t*3.45;
+      this.cache.position=this.cacheHome+t*3.45;
       this.cache.base=landElevation(this.cache.position)+.24*(1-t);
     }
     for(const box of this.crates) {
@@ -135,10 +144,13 @@ class CargoPort {
 
   breakBox(box, now) {
     if (!box.visible || box.brokenAt !== null) return;
+    if (box.breakable === false) { box.bouncedAt = now; return; }
     box.brokenAt = now;
     box.lootZ=box.base;
-    const roll = this.random();
+    const roll = this.onEnvironmentClock ? (box.lootRoll ??= this.random()) : this.random();
     box.loot = roll < .35 ? "shield" : roll < .70 ? "boost" : null;
+    if (this.onEnvironmentClock && box.kind==="suspended") box.loot="boost";
+    if (this.onEnvironmentClock) box.brokenOnClock = this.clock;
   }
 
   wantsCrate(runner, pace, now) {
@@ -146,7 +158,7 @@ class CargoPort {
     if (runner.platform || d < COURSE.farPier || d >= COURSE.road || runner.nextCrateAt > now ||
       (runner.shield && runner.boostUntil > now + 1)) return false;
     return this.crates.some(box => {
-      if (!box.visible || box.brokenAt !== null) return false;
+      if (!box.visible || box.brokenAt !== null || box.breakable === false) return false;
       const ahead = nearestOnTrack(box.position, runner.distance) - runner.distance;
       const rise = box.base + box.height - supportElevation(runner);
       const available = JUMP_SPEED * JUMP_SPEED - 2 * GRAVITY * rise;
@@ -158,7 +170,7 @@ class CargoPort {
 
   visit(game, oldP, oldQ, oldPZ, oldQZ) {
     const now = game.elapsed, rival = game.target;
-    if (!this.slingTaken) {
+    if (!this.slingTaken && this.slingExposed !== false) {
       const marker = nearestOnTrack(this.slingPosition, oldQ);
       if (oldQ <= marker && rival.distance >= marker) {
         this.slingTaken = true;

@@ -1,8 +1,9 @@
 "use strict";
 
-const chase = new Chase();
+const classicCourse = !LONG_ROUTE;
+const chase = new Chase(Math.random, classicCourse ? null : new WeatherCourse());
 const canvas = document.getElementById("scene");
-const scene = new ChaseScene(canvas);
+const scene = new ChaseScene(canvas,chase);
 const panel = document.getElementById("panel");
 const startButton = document.getElementById("start");
 const jumpButton = document.getElementById("jump");
@@ -21,6 +22,21 @@ const wetValue = document.getElementById("wet-value");
 const surface = document.getElementById("surface");
 const surfaceLabel = document.getElementById("surface-label");
 const notice = document.getElementById("notice");
+if (classicCourse) {
+  document.getElementById("panel-copy").textContent="原版 · 你有 60 秒。按住 Shift 倒流天气，左键投石。";
+  const link=document.getElementById("switch-course");link.href=location.pathname;link.textContent="试玩环境新版";
+} else {
+  document.getElementById("panel-title").textContent="穿过果园，追上蓝衣人。";
+  document.getElementById("panel-copy").textContent="你有 "+chase.duration+" 秒。天气自行变化，随身石子可以立即投掷。";
+  for(const tick of weatherClock.querySelectorAll(".dial-n"))tick.textContent="";
+  const clockKey=`绿长针每 ${chase.course.sky.period} 秒走完一轮天气，橙短针显示 ${chase.duration} 秒比赛的剩余时间。`;
+  weatherClock.title=clockKey;
+  weatherClock.setAttribute("aria-label",clockKey);
+  weatherClock.classList.add("cyclic");
+  const legend=weatherClock.querySelector(".forecast");
+  legend.insertBefore(legend.querySelector('[data-phase="storm"]'),legend.querySelector('[data-phase="wind"]'));
+  canvas.setAttribute("aria-label","果园、海面、旧港的环路追逐。天气自然推进。按住 Shift 倒退环境，空格跳跃，左键投掷手中物品。");
+}
 
 const shiftKeys = new Set();
 const shiftPointers = new Set();
@@ -55,14 +71,16 @@ function reflectInputs() {
 function updateClock() {
   const remaining = Math.ceil(chase.timeLeft);
   roundTime.textContent = Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0");
-  const degrees = 360 / ROUND_TIME;
+  const degrees = 360 / chase.duration;
   const rainAt = chase.firstRainOnDial;
-  weatherClock.style.setProperty("--angle", chase.environmentTime * degrees + "deg");
+  const weatherDegrees=chase.course ? 360/chase.course.sky.period : degrees;
+  const sky=chase.course?.sky;
+  weatherClock.style.setProperty("--angle", (chase.course?chase.course.localTime(chase.environmentTime):chase.environmentTime)*weatherDegrees+"deg");
   weatherClock.style.setProperty("--time-angle", chase.timeLeft * degrees + "deg");
-  weatherClock.style.setProperty("--rain-at", rainAt * degrees + "deg");
-  weatherClock.style.setProperty("--wind-at", (rainAt + WIND_START_AGE) * degrees + "deg");
-  weatherClock.style.setProperty("--storm-at", (rainAt + HEAVY_RAIN_AGE) * degrees + "deg");
-  weatherClock.style.setProperty("--after-at", (rainAt + RAIN_END_AGE) * degrees + "deg");
+  weatherClock.style.setProperty("--rain-at", (sky?.rain??rainAt)*weatherDegrees+"deg");
+  weatherClock.style.setProperty("--wind-at", (sky?.wind??(rainAt+WIND_START_AGE))*weatherDegrees+"deg");
+  weatherClock.style.setProperty("--storm-at", (sky?.storm??(rainAt+HEAVY_RAIN_AGE))*weatherDegrees+"deg");
+  weatherClock.style.setProperty("--after-at", (sky?.after??(rainAt+RAIN_END_AGE))*weatherDegrees+"deg");
   weatherClock.classList.toggle("urgent", chase.timeLeft <= 10 && chase.phase === "running");
   weatherClock.classList.toggle("reversing", chase.rewinding);
   const phase = chase.weatherPhase;
@@ -77,8 +95,8 @@ function updateClock() {
 
 function updateThrowHint() {
   const kind=chase.heldItem;
-  heldButton.textContent=kind==="animal"?"小动物 ×"+chase.player.animals.length:
-    kind==="gun"?"眩晕枪 ×"+chase.player.gunAmmo:"石头";
+  heldButton.textContent=kind==="animal"?(chase.course?(chase.player.animals[0]?.species==="hare"?"小兔 ×1":"刺猬 ×1"):"小动物 ×"+chase.player.animals.length):
+    kind==="gun"?"眩晕枪 ×"+chase.player.gunAmmo:kind==="empty"?"空手":chase.course?"石子 ×"+chase.player.pebbles:"石头";
   const canSwitch=chase.phase==="running" && chase.items().length>1;
   heldButton.disabled=!canSwitch;
   heldButton.setAttribute("aria-label",heldButton.textContent+(canSwitch?"，点按切换道具":""));
@@ -88,7 +106,7 @@ function updateThrowHint() {
   if (chase.phase === "running" && runnerLocked(chase.player, chase.elapsed)) {
     throwState.textContent = chase.player.stunUntil > chase.elapsed ? "僵直中" : "起身中";
   } else if (cooling) throwState.textContent = (Math.ceil(cooldown * 10) / 10).toFixed(1) + " 秒";
-  else throwState.textContent = chase.phase !== "running" ? "每 2 秒" : kind==="animal"?"可连投":kind==="gun"?"就绪":"可投掷";
+  else throwState.textContent = kind==="empty" ? "暂无库存" : chase.phase !== "running" ? "每 2 秒" : kind==="animal"&&!chase.course?"可连投":kind==="gun"?"就绪":"可投掷";
 }
 
 function updateHud() {
@@ -103,7 +121,9 @@ function updateHud() {
   updateThrowHint();
   const boat = chase.player.boat;
   const swimming = isSwimming(chase.player);
+  const fieldPace=Boolean(chase.course) && ["grass","slope"].includes(terrainAt(chase.player.distance));
   surface.classList.toggle("at-sea", Boolean(boat) || swimming);
+  surface.classList.toggle("course-pace", fieldPace);
   surface.classList.toggle("burning", Boolean(boat && boat.burningAt !== null));
   wetFill.parentElement.hidden = swimming;
   if (boat) {
@@ -113,17 +133,23 @@ function updateHud() {
   } else if (swimming) {
     surfaceLabel.textContent = "海面";
     wetValue.textContent = "慢速游泳";
+  } else if (fieldPace) {
+    const depth=chase.course.poolDepth(chase.player.distance);
+    surfaceLabel.textContent=depth>.05&&chase.player.height<.15?"坡水 · 实际跑速":terrainAt(chase.player.distance)==="slope"?"下坡 · 实际跑速":"草地 · 实际跑速";
+    wetValue.textContent=chase.player.travelSpeed.toFixed(2)+" 米/秒";
+    wetFill.style.transform="scaleX("+Math.min(1,chase.player.travelSpeed/6.35)+")";
   } else {
     surfaceLabel.textContent = chase.wetness>.12?"湿滑加速":"路面湿度";
     wetValue.textContent = Math.round(chase.wetness * 100) + "%";
     wetFill.style.transform = "scaleX(" + chase.wetness + ")";
   }
-  const crest=chase.phase==="running" && chase.waves.at(chase.player);
+  const crest=chase.phase==="running" && chase.waves.surfExposed!==false && chase.waves.at(chase.player);
   jumpLabel.textContent=crest ? (crest.direction>0?"顺浪提速":"逆浪避阻") : chase.player.streetBlock ? "越过障碍" : "跳跃";
   guardCharge.hidden=!chase.player.shield;
   const atTree = chase.phase === "running" && chase.laps === 1 && chase.elapsed - chase.treeSeenAt < 2.3;
-  if (atTree && notice.hidden) notice.textContent = "又是出发时的那棵树。";
-  notice.hidden = !atTree;
+  const message=chase.course?.hint(chase) || (atTree?"又是出发时的那棵树。":"");
+  if(notice.textContent!==message)notice.textContent=message;
+  notice.hidden=!message;
 }
 
 function startChase() {
