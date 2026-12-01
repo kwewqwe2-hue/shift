@@ -1,0 +1,260 @@
+"use strict";
+
+const FRUIT_BOOST_TIME = 4;
+const FRUIT_BOOST_FACTOR = 1.28;
+const LIGHTNING_WARNING = 2;
+const LIGHTNING_STUN = 2;
+const STRIKE_RADIUS = 1.35;
+const TREE_BURN_TIME = 3;
+const TREE_FALL_TIME = 0.65;
+const LOG_LEFT = -0.23;
+const LOG_WIDTH = 1.48;
+const LOG_HEIGHT = 0.46;
+const TRIP_TIME = 0.95;
+const FRUIT_HEIGHT = 0.17;
+
+const TREE_RAINFALL = { clear: 0, rain: 0.7, wind: 0, storm: 1, after: 0 };
+
+function nearestOnTrack(position, reference) {
+  return position + Math.round((reference - position) / TRACK_LENGTH) * TRACK_LENGTH;
+}
+
+function treeSize(tree) { return tree.baseSize + 0.38 * tree.growth; }
+
+function fruitDistance(tree, fruit) {
+  return fruit.state === "ripe" || fruit.state === "bud"
+    ? tree.position + fruit.branchX * treeSize(tree) : fruit.position;
+}
+
+function fruitHeight(tree, fruit) {
+  return fruit.state === "ripe" || fruit.state === "bud"
+    ? fruit.branchY * treeSize(tree) : fruit.height;
+}
+
+function fruitContact(x0, y0, x1, y1, x, y, radius) {
+  const dx = x1 - x0, dy = y1 - y0;
+  const ox = x0 - x, oy = y0 - y;
+  const c = ox*ox + oy*oy - radius*radius;
+  if (c <= 0) return 0;
+  const a = dx*dx + dy*dy;
+  const b = ox*dx + oy*dy;
+  const discriminant = b*b - a*c;
+  if (a === 0 || discriminant < 0) return Infinity;
+  const entry = (-b - Math.sqrt(discriminant)) / a;
+  return entry >= 0 && entry <= 1 ? entry : Infinity;
+}
+
+function createTree(position, growth, baseSize, landmark) {
+  const branches = [[-1.05, 2.88, 0.73], [0.97, 3.09, 0.89]];
+  return {
+    position, growth, baseSize, landmark, condition: "standing", rainfall: 0, wetness: 0, ignitedAt: 0,
+    fruits: branches.map(([branchX, branchY, ripensAt]) => ({
+      branchX, branchY, ripensAt, state: "bud", wetness: 0, position: 0, height: 0, fallSpeed: 0,
+    })),
+  };
+}
+
+class TrackEnvironment {
+  constructor(random) {
+    this.random = random;
+    this.distantTreeWarned = false;
+    this.trees = [createTree(1.35,.44,.73,true), createTree(18.5,.30,.64,false),
+      createTree(35.6,.58,.62,false), createTree(52.2,.67,.69,false)];
+    // Forecast slots live on the weather clock. A location is chosen once,
+    // when its warning first appears, and stays fixed as the camera moves.
+    this.strikes = [];
+    let warning = HEAVY_RAIN_AGE + 0.4 + random()*0.65;
+    while (warning + LIGHTNING_WARNING < RAIN_END_AGE) {
+      this.strikes.push({ warning, impact: warning + LIGHTNING_WARNING, position: null, struckAt: null });
+      warning += 3.6 + random()*0.9;
+    }
+  }
+
+  grow(phase, wetness, now, dt, meadow) {
+    for (const tree of this.trees) {
+      tree.rainfall = TREE_RAINFALL[phase];
+      tree.wetness = wetness;
+      if (tree.condition === "standing") {
+        const growthRate = 0.006 + 0.112 * tree.rainfall + 0.006 * tree.wetness;
+        tree.growth = Math.min(1, tree.growth + growthRate * dt);
+      }
+      if (tree.condition === "burning" && now - tree.ignitedAt >= TREE_BURN_TIME) tree.condition = "falling";
+      if (tree.condition === "falling") {
+        const fall = (now-tree.ignitedAt-TREE_BURN_TIME)/TREE_FALL_TIME;
+        // Low branches sweep a wider area than the trunk left on the road.
+        if (meadow && fall >= .55) {
+          meadow.killInSpan(tree.position, LOG_LEFT-.18, LOG_WIDTH+.35+treeSize(tree)*smoothProgress(fall));
+        }
+        if (fall >= 1-1e-8) tree.condition = "fallen";
+      }
+      for (const fruit of tree.fruits) {
+        fruit.wetness = fruit.state === "ground" ? tree.wetness : tree.rainfall;
+        if (fruit.state === "bud" && tree.condition === "standing" && tree.growth >= fruit.ripensAt) fruit.state = "ripe";
+        if (phase==="wind" && fruit.state==="ripe") {
+          this.dropFruit({fruit, x:fruitDistance(tree,fruit), y:fruitHeight(tree,fruit)});
+        }
+        if (fruit.state === "falling") {
+          if (phase==="wind") fruit.position=trackPosition(fruit.position+1.35*dt);
+          fruit.height -= fruit.fallSpeed * dt + 6 * dt * dt;
+          fruit.fallSpeed += 12 * dt;
+          if (fruit.height <= FRUIT_HEIGHT) {
+            fruit.height = FRUIT_HEIGHT;
+            fruit.state = "ground";
+          }
+        }
+      }
+    }
+  }
+
+  branchHit(x0, y0, x1, y1, radius = 0.29) {
+    let best = null;
+    for (const tree of this.trees) {
+      for (const fruit of tree.fruits) {
+        if (fruit.state !== "ripe") continue;
+        const x = nearestOnTrack(fruitDistance(tree, fruit), x0);
+        const y = fruitHeight(tree, fruit);
+        const t = fruitContact(x0, y0, x1, y1, x, y, radius);
+        if (t !== Infinity && (!best || t < best.t)) best = { tree, fruit, x, y, t };
+      }
+    }
+    return best;
+  }
+
+  dropFruit(hit) {
+    hit.fruit.position = trackPosition(hit.x);
+    hit.fruit.height = hit.y;
+    hit.fruit.fallSpeed = 0;
+    hit.fruit.state = "falling";
+  }
+
+  collectFruit(game, oldPlayer, oldTarget) {
+    for (const tree of this.trees) {
+      for (const fruit of tree.fruits) {
+        if (fruit.state !== "ground") continue;
+        let eater = null, first = Infinity;
+        for (const [runner, before] of [[game.player, oldPlayer], [game.target, oldTarget]]) {
+          if (runner.height > 0.50 || runnerLocked(runner, game.elapsed)) continue;
+          const x = nearestOnTrack(fruit.position, before);
+          if (before > x + 0.43 || runner.distance < x - 0.43) continue;
+          const entry = Math.max(0, x - 0.43 - before) / Math.max(0.001, runner.distance - before);
+          if (entry < first) { first = entry; eater = runner; }
+        }
+        if (eater) {
+          fruit.state = "eaten";
+          eater.boostUntil = game.elapsed + FRUIT_BOOST_TIME;
+          eater.boostSource = "fruit";
+        }
+      }
+    }
+  }
+
+  chooseStrikeSpot(game, slot) {
+    const ahead = game.player.distance + 9 + this.random()*6;
+    const merchant=game.port.merchant;
+    if (merchant.hasGun && !merchant.forecasted && [game.player,game.target].some(r=>{
+      const aheadOfRunner=nearestOnTrack(merchant.position,r.distance)-r.distance;
+      const approach=aheadOfRunner/Math.max(1,r.travelSpeed||0);
+      return approach>1.8 && approach<LIGHTNING_WARNING+MERCHANT_STUN-.3;
+    })) {
+      merchant.forecasted=true;
+      return merchant.position + (this.random()-.5)*.7;
+    }
+    const swimmers = [game.player, game.target].filter(isSwimming);
+    if (swimmers.length && this.random() < 0.45) {
+      const swimmer = swimmers[Math.floor(this.random() * swimmers.length)];
+      const water = trackPosition(swimmer.distance) - 4 + this.random() * 13;
+      return Math.max(COURSE.sea + 0.4, Math.min(COURSE.farPier - 0.4, water));
+    }
+    if (!this.distantTreeWarned && ["grass","road"].includes(terrainAt(game.player.distance))) {
+      const waiting = this.trees.filter(tree => {
+        const aheadOfRunner=trackPosition(tree.position-game.player.distance);
+        return tree.condition==="standing" && aheadOfRunner>=24 && aheadOfRunner<=55 &&
+          game.meadow.animals.some(a=>a.state==="alive" && Math.abs(a.position-tree.position)<4.2);
+      });
+      if (waiting.length) {
+        this.distantTreeWarned=true;
+        const tree=waiting[Math.floor(this.random()*waiting.length)];
+        return trackPosition(tree.position-.6-this.random()*.45);
+      }
+    }
+    const landmarks = [];
+    const wildlife = game.meadow.animals.filter(a=>a.state==="alive" &&
+      Math.abs(nearestOnTrack(a.position,ahead)-ahead)<13);
+    if(wildlife.length)landmarks.push(nearestOnTrack(wildlife[Math.floor(this.random()*wildlife.length)].position,ahead));
+    if (merchant.hasGun && merchant.stunnedUntil<=game.elapsed) landmarks.push(nearestOnTrack(merchant.position,ahead));
+    for (const tree of this.trees) {
+      if (tree.condition === "standing") landmarks.push(nearestOnTrack(tree.position, ahead));
+    }
+    for (const boat of game.harbour.boats) {
+      if (boat.hp && boat.state !== "arrived") {
+        const forecast = boat.state === "sailing" ? Math.min(COURSE.farPier, boat.position + boat.speed * LIGHTNING_WARNING) : boat.position;
+        landmarks.push(nearestOnTrack(forecast, ahead));
+      }
+    }
+    const nearby = landmarks.filter(x => Math.abs(x - ahead) < 17);
+    if (nearby.length && (slot === this.strikes[0] || this.random() < 0.48)) {
+      const spot = nearby[Math.floor(this.random() * nearby.length)];
+      return trackPosition(spot + (this.random() - 0.5) * 1.25);
+    }
+    const lane = this.random() < 0.55 ? game.player.distance : game.target.distance;
+    return trackPosition(lane + 9 + this.random()*6);
+  }
+
+  lightning(game, previousAge) {
+    const age = game.rainAge;
+    if (age < HEAVY_RAIN_AGE || age >= RAIN_END_AGE) return;
+    for (const slot of this.strikes) {
+      if (slot.struckAt !== null || age < slot.warning) continue;
+      if (slot.position === null) slot.position = this.chooseStrikeSpot(game, slot);
+      if (previousAge >= slot.impact || age < slot.impact) continue;
+      slot.struckAt = game.elapsed;
+      const waterHit = game.harbour.strike(slot.position, game.elapsed);
+      game.meadow.killInSpan(slot.position,-STRIKE_RADIUS,STRIKE_RADIUS);
+      game.port.lightning(slot.position,game.elapsed);
+      for (const runner of [game.player, game.target]) {
+        const conducted = waterHit && isSwimming(runner);
+        const direct = Math.abs(nearestOnTrack(slot.position, runner.distance) - runner.distance) <= STRIKE_RADIUS;
+        if (!direct && !conducted) continue;
+        stunRunner(runner,game.elapsed,LIGHTNING_STUN,conducted?"water":"lightning");
+      }
+      for (const tree of this.trees) {
+        if (tree.condition !== "standing" || Math.abs(nearestOnTrack(tree.position, slot.position) - slot.position) > STRIKE_RADIUS) continue;
+        tree.condition = "burning";
+        tree.ignitedAt = game.elapsed;
+        for (const fruit of tree.fruits) {
+          if (fruit.state === "bud" || fruit.state === "ripe") fruit.state = "scorched";
+        }
+      }
+    }
+  }
+
+  logAhead(distance, reach) {
+    return this.trees.some(tree => tree.condition === "fallen" &&
+      trackPosition(tree.position + LOG_LEFT - distance) <= reach);
+  }
+
+  checkLogs(runner, before, beforeHeight, now) {
+    for (const tree of this.trees) {
+      if (tree.condition !== "fallen") continue;
+      const left = nearestOnTrack(tree.position + LOG_LEFT, before);
+      const right = left + LOG_WIDTH;
+      if (runner.blockedBy === tree) {
+        if (runner.height < LOG_HEIGHT) { runner.distance = left; return; }
+        runner.blockedBy = null;
+        continue;
+      }
+      if (runner.distance < left || before > right || runner.distance <= before) continue;
+      const travel = runner.distance - before;
+      const enter = Math.max(0, (left - before) / travel);
+      const exit = Math.min(1, (right - before) / travel);
+      const lift = runner.height - beforeHeight;
+      if (Math.min(beforeHeight + lift*enter, beforeHeight + lift*exit) >= LOG_HEIGHT) continue;
+      runner.distance = left;
+      runner.height = 0;
+      runner.verticalSpeed = 0;
+      runner.blockedBy = tree;
+      runner.tripUntil = now + TRIP_TIME;
+      return;
+    }
+  }
+}

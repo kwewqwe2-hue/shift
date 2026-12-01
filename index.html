@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eceee5">
+  <title>逆雨 · 2D 追逐游戏</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="course.js"></script>
+  <script defer src="oldtown.js"></script>
+  <script defer src="field.js"></script>
+  <script defer src="port.js"></script>
+  <script defer src="orchard.js"></script>
+  <script defer src="chase.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="orchard-view.js"></script>
+  <script defer src="coast-view.js"></script>
+  <script defer src="district-view.js"></script>
+  <script defer src="oldtown-view.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="game" aria-labelledby="title">
+    <header class="topbar">
+      <div class="wordmark">
+        <span class="rain-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1 id="title">逆雨</h1>
+      </div>
+      <div class="weather-clock" id="weather-clock" role="group" aria-label="双针时钟。绿长针指天气，橙短针指本轮剩余秒数。" title="绿长针指天气，橙短针指剩余秒数">
+        <div class="dial" aria-hidden="true"><span class="dial-n n0">0</span><span class="dial-n n15">15</span><span class="dial-n n30">30</span><span class="dial-n n45">45</span><i class="dial-hand"></i><i class="time-hand"></i><span class="dial-sign">↶</span></div>
+        <div class="clock-info">
+          <div class="clock-line"><span class="hand-key weather-key">天气</span><span class="hand-key time-key">剩余</span><strong id="round-time" role="timer" aria-label="本轮剩余时间">1:00</strong></div>
+          <ol class="forecast" aria-label="天气变化顺序">
+            <li data-phase="clear" aria-current="step">晴</li><li data-phase="rain">中雨</li><li data-phase="wind">大风</li><li data-phase="storm" title="大雨伴雷电">雷暴</li><li data-phase="after">雨后</li>
+          </ol>
+        </div>
+      </div>
+      <div class="position-readout"><span class="distance">相距 <b id="gap">9.8</b> 米</span><small id="port-route" hidden></small></div>
+    </header>
+
+    <section class="stage" aria-label="追逐场地">
+      <canvas id="scene" tabindex="-1" aria-label="侧视环路追逐。空格乘浪、翻墙或跳上屋顶，Shift 倒流天气。左键使用手中道具。大风会吹落果实、吹出暗箱并减慢跑者。红色感叹号预警落雷，红线提示弹道。">请使用支持 Canvas 的浏览器。</canvas>
+      <div class="panel" id="panel">
+        <h2 id="panel-title">追上前面的人。</h2>
+        <p id="panel-copy">你有 60 秒。按住 Shift 倒流天气，左键投石。</p>
+        <button type="button" id="start">开始追逐 <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="notice" id="notice" role="status" hidden></p>
+    </section>
+
+    <footer class="controls">
+      <div class="actions" aria-label="操作">
+        <button type="button" id="jump" class="key-action" aria-label="空格，跳跃" disabled><kbd>空格</kbd><span>跳跃</span></button>
+        <button type="button" id="rewind" class="key-action" aria-label="按住 Shift，回溯环境" aria-pressed="false" disabled><kbd>Shift</kbd><span>按住回溯</span></button>
+        <span class="throw-hint"><kbd><span class="mouse-label">左键</span><span class="touch-label">点按</span></kbd><button type="button" id="held-item" title="点击切换手中的道具">石头</button><span id="throw-state">每 2 秒</span></span>
+        <span id="guard-charge" hidden>防晕盾 ×1</span>
+      </div>
+      <div class="surface" id="surface" role="group">
+        <span id="surface-label">路面湿度</span>
+        <span class="meter" aria-hidden="true"><i id="wet-fill"></i></span>
+        <span id="wet-value">0%</span>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

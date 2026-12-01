@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  color: #233a35;
+  background: #eceee5;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; }
+button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid #146f71; outline-offset: 4px; }
+.game { width: min(1320px, 92vw); margin: 25px auto; }
+.controls, .wordmark, .actions, .surface, .key-action {
+  display: flex; align-items: center;
+}
+.controls { justify-content: space-between; gap: 16px; }
+.topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 2px 12px; }
+.wordmark { gap: 11px; }
+.wordmark h1 { white-space: nowrap; }
+h1 { font-size: clamp(22px, 2.2vw, 32px); letter-spacing: .1em; line-height: 1.15; margin: 0; }
+.rain-mark { display: flex; align-items: center; justify-content: center; gap: 3px; height: 29px; width: 32px; transform: skewX(-20deg); }
+.rain-mark i { width: 4px; height: 12px; border-radius: 2px; background: #285551; }
+.rain-mark i:nth-child(2) { height: 23px; }
+.rain-mark i:last-child { align-self: flex-start; margin-top: 1px; background: #b65f40; }
+.weather-clock { --clear: #d5a45e; --rain: #83a5b2; --storm: #4d7588; --after: #92ab87; --rain-at: 30deg; --storm-at: 120deg; --after-at: 240deg; --angle: 0deg;
+  display: flex; align-items: center; gap: 10px; color: #2c453d; }
+.dial { position: relative; flex: none; width: 62px; aspect-ratio: 1; border: 1px solid #576b59; border-radius: 50%;
+  background: conic-gradient(var(--clear) 0 var(--rain-at), var(--rain) var(--rain-at) var(--wind-at,72deg), #9d9870 var(--wind-at,72deg) var(--storm-at), var(--storm) var(--storm-at) var(--after-at), var(--after) var(--after-at) 1turn); }
+.dial::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle, #f5f4e5 0 57%, transparent 59%), repeating-conic-gradient(#82917d 0deg 2deg, #f3f3e6 2deg 30deg); }
+.dial-n { position: absolute; transform: translate(-50%, -50%); font: 600 7px/1 Consolas, monospace; color: #53665c; }
+.n0 { left: 50%; top: 20%; } .n15 { left: 79%; top: 50%; } .n30 { left: 50%; top: 81%; } .n45 { left: 21%; top: 50%; }
+.dial-hand, .time-hand { position: absolute; bottom: 50%; transform-origin: 50% 100%; border-radius: 3px; }
+.dial-hand { width: 2px; height: 44%; left: calc(50% - 1px); transform: rotate(var(--angle)); background: #20584d; }
+.time-hand { width: 3px; height: 29%; left: calc(50% - 1.5px); transform: rotate(var(--time-angle, 360deg)); background: #bb592e; }
+.hand-key { display: inline-flex; align-items: center; gap: 3px; }
+.hand-key::before { content: ""; height: 2px; width: 9px; background: #20584d; }
+.time-key::before { width: 7px; height: 3px; background: #bb592e; }
+.dial::after { content: ""; position: absolute; inset: calc(50% - 3px); border-radius: 50%; background: #263f39; }
+.weather-clock.reversing .dial-hand, .weather-clock.reversing .dial::after { background: #0a7978; }
+.dial-sign { display: none; position: absolute; top: 55%; left: 50%; transform: translateX(-50%); color: #0a7978; font: bold 12px/1 sans-serif; }
+.weather-clock.reversing .dial-sign { display: block; }
+.clock-info { display: grid; gap: 4px; }
+.clock-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; line-height: 1; }
+#round-time { font: 700 21px/1 Consolas, monospace; letter-spacing: -.04em; }
+.weather-clock.urgent #round-time { color: #9b4e32; }
+.forecast { display: flex; align-items: center; gap: 7px; padding: 0; margin: 0; list-style: none; font-size: 12px; color: #55655c; }
+.forecast li { border-bottom: 2px solid transparent; white-space: nowrap; padding-bottom: 1px; }
+.forecast li::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 3px 2px 0; border-radius: 50%; background: var(--phase-color); }
+.forecast li[aria-current] { color: #233d35; border-color: var(--phase-color); font-weight: 700; }
+.forecast [data-phase="clear"] { --phase-color: var(--clear); }
+.forecast [data-phase="rain"] { --phase-color: var(--rain); }
+.forecast [data-phase="wind"] { --phase-color: #968655; }
+.forecast [data-phase="storm"] { --phase-color: var(--storm); }
+.forecast [data-phase="after"] { --phase-color: var(--after); }
+.distance { justify-self: end; font-size: 13px; white-space: nowrap; color: #4b6057; }
+.position-readout { justify-self: end; display: grid; justify-items: end; gap: 3px; }
+#port-route { color: #676b55; font-size: 11px; white-space: nowrap; }
+.distance b { display: inline-block; min-width: 3ch; text-align: right; color: #263e36; font-variant-numeric: tabular-nums; }
+.stage { position: relative; height: clamp(290px, 65svh, 680px); overflow: hidden; border: 1px solid #acb7a8; border-radius: 12px; background: #e5e6cf; isolation: isolate; }
+canvas { display: block; width: 100%; height: 100%; outline: none; }
+canvas.playing { cursor: crosshair; touch-action: none; }
+canvas.playing.show-reticle { cursor: none; }
+.panel { position: absolute; left: clamp(18px, 4.6%, 70px); top: clamp(16px, 9%, 62px); max-width: calc(100% - 38px); }
+.panel h2 { font-size: clamp(25px, 3.2vw, 48px); margin: 0 0 8px; font-weight: 750; line-height: 1.12; letter-spacing: .025em; color: #1e3634; }
+.panel p { font-size: clamp(12px, 1.1vw, 15px); line-height: 1.5; margin: 0 0 17px; color: #354c46; }
+#start { border: 1px solid #263e37; background: #28463e; color: #f8f4df; border-radius: 6px; padding: 9px 15px; font-size: 14px; font-weight: 650; }
+#start span { margin-left: 12px; }
+#start:hover { background: #355a4e; }
+.notice { position: absolute; top: 7%; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 13px; border-radius: 20px; background: #f4f3e5ea; color: #2e4941; font-size: 13px; white-space: nowrap; pointer-events: none; }
+[hidden] { display: none !important; }
+.controls { padding: 12px 2px 0; flex-wrap: wrap; }
+.actions { gap: 16px; flex-wrap: wrap; }
+.throw-hint { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 550; color: #3c5148; white-space: nowrap; }
+#held-item { padding: 3px 5px; border: 1px solid #a7b5a7; border-radius: 4px; color: #294d42; background: #f5f4e5; }
+#held-item:enabled::after { content: " ⇄"; color: #58766a; }
+#held-item:disabled { opacity: 1; border-color: transparent; background: transparent; cursor: default; }
+#guard-charge { font-size: 12px; color: #386e75; white-space: nowrap; }
+#throw-state { min-width: 4.3em; font-size: 11px; color: #4a6859; font-variant-numeric: tabular-nums; }
+#throw-state.cooling { color: #965336; }
+.touch-label { display: none; }
+@media (pointer: coarse) {
+  .mouse-label { display: none; }
+  .touch-label { display: inline; }
+}
+.key-action { gap: 8px; border: 0; border-radius: 4px; padding: 4px 1px; background: transparent; color: #3c5148; font-size: 13px; font-weight: 550; touch-action: none; user-select: none; }
+.key-action:disabled { cursor: default; opacity: 1; }
+kbd { min-width: 39px; padding: 3px 8px; border: 1px solid #a9b5a9; border-bottom-width: 2px; border-radius: 5px; background: #f7f8ef; text-align: center; font: 600 12px/1.45 Consolas, "Microsoft YaHei", monospace; }
+.key-action[data-down="true"] kbd, .key-action:enabled:active kbd { background: #285e58; border-color: #285e58; color: #fff; }
+.surface { gap: 9px; color: #53665b; font-size: 12px; }
+.meter { overflow: hidden; width: 64px; height: 5px; border-radius: 5px; background: #c5cec1; }
+.meter i { display: block; height: 100%; background: #527f85; transform: scaleX(0); transform-origin: left; }
+#wet-value { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.at-sea #wet-value { width: auto; white-space: nowrap; }
+.surface.burning .meter i { background: #bd693c; }
+@media (max-width: 600px) {
+  .game { width: calc(100% - 22px); margin: 12px auto; }
+  .stage { height: clamp(330px, 65svh, 600px); border-radius: 8px; }
+  .topbar { padding-bottom: 10px; gap: 4px; }
+  .wordmark { gap: 4px; }
+  .wordmark .rain-mark { width: 23px; flex: none; gap: 2px; }
+  .weather-clock { gap: 6px; }
+  .dial { width: 42px; }
+  .dial-n { display: none; }
+  .forecast { gap: 4px; font-size: 11px; }
+  .forecast li::before { margin-right: 2px; }
+  #round-time { font-size: 18px; }
+  .controls { gap: 8px; padding-top: 8px; }
+  .actions { gap: 9px; }
+  .key-action { min-height: 42px; gap: 5px; }
+  .meter { width: 30px; }
+  .surface { gap: 4px; font-size: 11px; }
+  .distance { font-size: 12px; }
+}
+@media (max-width: 385px) { .wordmark .rain-mark { display: none; } }
+@media (max-width: 360px) {
+  .topbar { gap: 2px; }
+  .wordmark .rain-mark { display: none; }
+  .wordmark h1 { font-size: 20px; }
+  .weather-clock { gap: 4px; }
+  .dial { width: 35px; }
+  .forecast { gap: 3px; font-size: 10px; }
+  .forecast li::before { display: none; }
+  .distance, #port-route { font-size: 10px; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .game { margin: 6px auto; }
+  .stage { height: 70svh; min-height: 180px; }
+  .topbar { padding-bottom: 5px; }
+  .dial { width: 34px; }
+  .controls { padding-top: 3px; }
+  .panel { top: 10px; }
+  .panel h2 { font-size: 23px; }
+  .panel p { margin-bottom: 7px; }
+}
