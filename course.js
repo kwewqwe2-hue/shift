@@ -71,16 +71,28 @@ function terrainPace(runner, wetness, phase) {
   return (1.18 + rain + wetness * 0.52) * wind;
 }
 
+function jumpImpulse(runner) {
+  const base=isSwimming(runner)?JUMP_SPEED*.84:townContains(runner.distance)?TOWN_JUMP_SPEED:JUMP_SPEED;
+  if(!LONG_ROUTE)return base;
+  const previous=base*1.015;
+  return Math.sqrt(previous*previous+2*GRAVITY*.003);
+}
+
+function jumpDescent(runner, targetElevation) {
+  const speed=jumpImpulse(runner),rise=targetElevation-supportElevation(runner)-runner.height;
+  const discriminant=speed*speed-2*GRAVITY*rise;
+  return discriminant<0?null:(speed+Math.sqrt(discriminant))/GRAVITY;
+}
+
 function takeOff(runner) {
+  const impulse=jumpImpulse(runner);
   runner.jumpOrigin = runner.boat ? "boat" : isSwimming(runner) ? "water" : "land";
   if (runner.platform) {
     const foot = supportElevation(runner);
     runner.platform=null;
     runner.height = foot - landElevation(runner.distance);
   }
-  const impulse = runner.jumpOrigin === "water" ? JUMP_SPEED*.84 :
-    townContains(runner.distance) ? TOWN_JUMP_SPEED : JUMP_SPEED;
-  runner.verticalSpeed = impulse * (LONG_ROUTE ? 1.015 : 1);
+  runner.verticalSpeed=impulse;
 }
 
 function boxEntry(x0, y0, x1, y1, left, right, bottom, top) {
@@ -162,9 +174,11 @@ class Harbour {
     if (runner.boat || runner.height > 0 || runner.verticalSpeed !== 0) return false;
     const d = trackPosition(runner.distance);
     if (d < COURSE.nearPier || d >= COURSE.farPier) return false;
-    const afloat = isSwimming(runner);
-    const flight = (afloat ? 0.57 : 0.87) * (LONG_ROUTE ? 1.015 : 1);
-    const choice = this.freeDeckAt(runner.distance + speed * flight, 0.85);
+    const choice=this.boats.find(boat=>{
+      if(!boat.hp||boat.grounded||boat.state!=="moored")return false;
+      const flight=jumpDescent(runner,DECK_LEVEL+(boat.swell||0));
+      return flight!==null && Math.abs(nearestOnTrack(boat.position,runner.distance)-runner.distance-speed*flight)<=.85;
+    });
     if (!choice) return false;
     return choice.burningAt === null || !this.boats.some(b => b.state==="moored" && b.burningAt===null &&
       b.position>choice.position && b.position-choice.position<7);

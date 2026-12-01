@@ -32,8 +32,8 @@ function inWater(distance, wetness) {
 function makeRunner(distance) {
   return { distance, height: 0, verticalSpeed: 0, boostUntil: 0, stunUntil: 0, tripUntil: 0,
     blockedBy: null, platform: null, streetBlock: null, boat: null, jumpOrigin: null, waterShock: false, stunCause: null,
-    crouch: 0, swell: 0, travelSpeed: 0, shield: false, guardFlashUntil: 0, gunAmmo: 0, animals: [],
-    boostSource: "fruit", surfUntil: 0, clearedWave: null };
+    crouch: 0, crouchHeld:false, swell: 0, travelSpeed: 0, shield: false, guardFlashUntil: 0, gunAmmo: 0, hasSling:false, animals: [],
+    boostSource: "fruit", surfUntil: 0, clearedWave: null, jumpedAt:-Infinity, landedAt:-Infinity };
 }
 
 function runnerLocked(runner, now) { return now < Math.max(runner.stunUntil, runner.tripUntil); }
@@ -166,7 +166,7 @@ class Rival {
       if(!stoppedAtObstacle)return;
       this.obstacleEscape="leaving";
     }
-    if(this.obstacleEscape==="rejoining" && !advancing)this.obstacleEscape="leaving";
+    if(this.obstacleEscape==="rejoining" && stoppedAtObstacle)this.obstacleEscape="leaving";
     if(this.obstacleEscape==="leaving" && advancing)this.obstacleEscape="rejoining";
     if(this.obstacleEscape==="rejoining")return;
     const beyond=rivalBeyondRight(game.course.frame(game),this);
@@ -176,7 +176,9 @@ class Rival {
   }
 
   advance(game, playerSpeed, wetness, dt) {
-    if(game.course)this.updateObstacleEscape(game,playerSpeed);
+    const playerDisabled=game.course && runnerLocked(game.player,game.elapsed);
+    if(playerDisabled)this.obstacleEscape="rejoining";
+    else if(game.course)this.updateObstacleEscape(game,playerSpeed);
     if(this.obstacleEscape==="waiting"){
       game.harbour.move(this,0,dt);
       return;
@@ -194,9 +196,9 @@ class Rival {
     const atSea = terrainAt(this.distance) === "sea" || terrainAt(game.player.distance) === "sea";
     const normalPace = Math.max(0, playerSpeed + (atSea ? 42 : 16) - game.gap);
     let travel=Math.min(speed,normalPace);
-    if(this.obstacleEscape==="leaving")travel=speed;
-    if(this.obstacleEscape==="rejoining"){
-      travel=Math.min(speed,Math.max(normalPace,playerSpeed*.82));
+    if(playerDisabled||this.obstacleEscape==="leaving")travel=speed;
+    else if(this.obstacleEscape==="rejoining"){
+      travel=Math.min(speed,Math.max(normalPace,playerSpeed>.01?playerSpeed*.82:speed));
       if(speed>0 && normalPace>=speed)this.obstacleEscape=null;
     }
     game.harbour.move(this,travel,dt);
@@ -219,8 +221,9 @@ function runnerContact(x0, y0, x1, y1, rival, now) {
 
 function visibleBodyHeight(runner) {
   if (isSwimming(runner)) return 0.52;
-  if ((runner.boat || terrainAt(runner.distance) === "slope") && runner.height < 0.06) return 1.24;
-  return runner.hitHeight || 1.9;
+  const body=1.9-.95*(runner.crouch||0);
+  if ((runner.boat || terrainAt(runner.distance) === "slope") && runner.height < 0.06) return Math.min(1.24,body);
+  return body;
 }
 
 class Chase {
@@ -233,6 +236,7 @@ class Chase {
   reset() {
     this.phase = "ready";
     this.elapsed = 0;
+    this.audioMarks={hit:0,thunder:0};
     this.environmentTime = 0;
     this.rainStartedAt = null;
     this.player = makeRunner(0);
@@ -249,6 +253,7 @@ class Chase {
     this.stones = [];
     this.slowUntil = 0;
     this.lastThrowAt = -Infinity;
+    this.lastUseKind=null;
     this.lastStoneAt = -Infinity;
     if (this.course) this.course.reset(this);
   }
@@ -259,6 +264,7 @@ class Chase {
   }
 
   get gap() { return this.target.distance - this.player.distance; }
+  get artWorld() { return CHASE_ART_WORLD; }
 
   get duration() { return this.course?.duration ?? ROUND_TIME; }
   get timeLeft() { return Math.max(0, this.duration - this.elapsed); }
@@ -269,6 +275,7 @@ class Chase {
   }
 
   get throwCooldown() {
+    if(this.heldItem==="sling")return Math.max(0,this.port.playerSlingReadyAt-this.elapsed);
     if (this.heldItem !== "stone") return 0;
     const left = this.lastStoneAt + THROW_COOLDOWN - this.elapsed;
     return left > 1e-8 ? left : 0;
@@ -304,31 +311,38 @@ class Chase {
     if (this.phase !== "running" || runnerLocked(runner,this.elapsed) || runner.height !== 0 || runner.verticalSpeed !== 0) return;
     this.waves.jump(runner,this.elapsed);
     takeOff(runner);
+    runner.jumpedAt=this.elapsed;
   }
 
   jump() { this.jumpRunner(this.player); }
 
+  setCrouching(held) { this.player.crouchHeld=this.phase==="running" && held; }
+
   items() {
     const items=!this.course || this.player.pebbles > 0 ? ["stone"] : [];
     if (this.player.animals.length) items.push("animal");
+    if (this.player.hasSling) items.push("sling");
     if (this.player.gunAmmo) items.push("gun");
     return items;
   }
 
   chooseAvailableItem() {
     const items=this.items();
-    if (!items.includes(this.heldItem)) this.heldItem=this.player.gunAmmo ? "gun" : this.player.animals.length ? "animal" : (items[0] || "empty");
+    if (!items.includes(this.heldItem)) this.heldItem=this.player.gunAmmo ? "gun" : this.player.animals.length ? "animal" : this.player.pebbles>0?"stone":(items[0] || "empty");
   }
 
   cycleItem() {
     const items=this.items();
     if (!items.length) return;
     this.heldItem=items[(items.indexOf(this.heldItem)+1)%items.length];
+    if(this.heldItem!=="sling")this.port.playerSlingAim=null;
   }
 
   throwStone(aimDistance, aimHeight, aimRadius = 0.34) {
     this.chooseAvailableItem();
     if (this.phase !== "running" || this.heldItem === "empty" || this.throwCooldown > 0 || runnerLocked(this.player, this.elapsed)) return false;
+    if(this.heldItem==="sling")return this.port.aimPlayerSling(this,aimDistance,aimHeight);
+    this.lastUseKind=this.heldItem==="animal"?this.player.animals.at(-1)?.species:this.heldItem;
     if (this.heldItem === "gun") {
       this.port.firePlayer(this,aimDistance,aimHeight);
       return true;
@@ -389,6 +403,7 @@ class Chase {
         return false;
       }
       if (rivalAt !== Infinity) {
+        this.audioMarks.hit++;
         this.slowUntil = this.elapsed + STONE_SLOW_TIME;
         this.target.stumble();
         return false;
@@ -415,6 +430,8 @@ class Chase {
     this.elapsed += dt;
     if (this.timeLeft < 1e-8) this.elapsed = this.duration;
 
+    const p=this.player;
+    p.crouch=p.crouchHeld?Math.min(1,p.crouch+dt*9):Math.max(0,p.crouch-dt*6);
     const wetness = this.wetness;
     if (this.course) {
       this.course.updateEnvironment(this);
@@ -448,6 +465,8 @@ class Chase {
     const playerTravel = this.player.distance - oldPlayerDistance;
     this.target.advance(this, Math.max(0, playerTravel / dt), wetness, dt);
     this.orchard.checkLogs(this.target, oldTargetDistance, oldTargetHeight, this.elapsed);
+    if(oldPlayerHeight>0 && this.player.height===0)this.player.landedAt=this.elapsed;
+    if(oldTargetHeight>0 && this.target.height===0)this.target.landedAt=this.elapsed;
     this.player.travelSpeed = Math.max(0, playerTravel/dt);
     this.target.travelSpeed = Math.max(0, (this.target.distance-oldTargetDistance)/dt);
     if(this.course){
@@ -458,6 +477,7 @@ class Chase {
     }
     this.moveStones(dt, playerTravel, oldTargetDistance, oldTargetZ);
     this.port.moveShots(this,dt,oldPlayerDistance,oldPlayerZ,oldTargetDistance,oldTargetZ);
+    this.port.releasePlayerSling(this);
     if(!this.course)this.orchard.lightning(this, previousAge);
     this.orchard.collectFruit(this, oldPlayerDistance, oldTargetDistance);
     if (this.course) this.course.gather(this,oldPlayerDistance);
@@ -477,6 +497,7 @@ class Chase {
       this.rewinding = false;
       this.stones.length = 0;
       this.port.shots.length = 0;
+      this.port.playerSlingAim=null;
       this.port.attacks.sling.aim = this.port.attacks.gun.aim = null;
     }
   }

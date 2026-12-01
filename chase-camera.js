@@ -20,6 +20,19 @@ function raceCamera(game, width, height) {
   const span=width/scale0;
   let left=Math.min(p.distance,other)-span*(mobile?.22:.26);
   let right=left+span;
+  // A burst of slide or boat speed can carry a narrow screen past its own
+  // forecast. Keep that nearby, already planted ground mark in the main shot.
+  if(game.course && game.weatherPhase==="storm"){
+    const t=game.environmentTime;
+    for(const s of game.orchard.strikes){
+      if(s.mode!=="ambient"||s.position===null||t<s.warning||t>s.impact+.40)continue;
+      const d=nearestOnTrack(s.position,p.distance),pad=Math.max(.85,16/scale0);
+      if(d<left-.5*span||d>right+.3*span)continue;
+      const weight=1-smoothProgress((t-s.impact)/.40);
+      left+=(Math.min(left,d-pad)-left)*weight;
+      right+=(Math.max(right,d+pad)-right)*weight;
+    }
+  }
   let elevation=landElevation(p.distance);
   if (townContains(p.distance) || townContains(q.distance)) {
     const high=Math.max(...[p,q].map(r=>supportElevation(r)+r.height-landElevation(r.distance)));
@@ -75,8 +88,23 @@ function shopOnScreen(frame,merchant) {
 }
 
 function cargoOnScreen(frame,box,hoist) {
-  const hook=hoist.bottom+box.height+.43;
-  const left=Math.min(box.position-.56,hoist.x-.09), right=Math.max(box.position+.56,hoist.x+.09);
-  const centre=(left+right)/2;
-  return frameContains(frame,centre,box.base,Math.max(hook,box.base+box.height),centre-left,right-centre);
+  const foot=framePoint(frame,box.position,box.base),top=framePoint(frame,box.position,box.base+box.height);
+  const hook=framePoint(frame,hoist.x,hoist.bottom+box.height+.43),half=.53*frame.scale;
+  const shown=Math.min(frame.width,foot.x+half)-Math.max(0,foot.x-half);
+  if(shown<half*.50 || top.y>frame.height-1 || foot.y<1)return false;
+  const jointVisible=p=>p.x>=0&&p.x<=frame.width&&p.y>=0&&p.y<=frame.height;
+  return jointVisible(hook)||jointVisible(top);
 }
+
+// Shared model geometry for renderers in another JS realm or a native host.
+const CHASE_ART_WORLD=Object.freeze({
+  length:TRACK_LENGTH, course:COURSE, sea:SEA_LEVEL, pier:PIER_LEVEL, deck:DECK_LEVEL, hullHalf:HULL_HALF,
+  houses:TOWN_HOUSES, platforms:TOWN_ACCESS, walls:TOWN_WALLS, crane:CRANE,
+  land:landElevation, surface:surfaceElevation, support:supportElevation, swimming:isSwimming,
+  nearest:nearestOnTrack, wrap:trackPosition, terrain:terrainAt, top:streetTop, treeSize,
+  treePose:standingTreePose,treeSocket,treePixel:TREE_PIXEL_METRES,rootBury:TREE_ROOT_BURY,
+  fruitX:fruitDistance, fruitY:fruitHeight, visibility:shopOnScreen,
+  flagWidth:shopFlagWidth, poleOffset:SHOP_POLE_OFFSET, flagTop:SHOP_FLAG_TOP,
+  bodyHeight:visibleBodyHeight, logLeft:LOG_LEFT,logWidth:LOG_WIDTH,logHeight:LOG_HEIGHT,
+  treeBurn:TREE_BURN_TIME,treeFall:TREE_FALL_TIME
+});

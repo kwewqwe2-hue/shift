@@ -1,8 +1,8 @@
 :root {
   color-scheme: dark;
   font-family: "DM Sans", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  color: #e9ecdc; background: #192e29; font-synthesis: none;
-  --ink: #20392f; --paper: #faf1d5; --orange: #b74423; --green: #176d57;
+  color: #ebebeb; background: #242424; font-synthesis: none;
+  --ink: #202020; --paper: #ededed; --orange: #303030; --green: #454545;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -12,7 +12,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; }
 button:focus-visible, a:focus-visible { outline: 3px solid #e9b856; outline-offset: 4px; }
 .game,.stage { width: 100%; height: 100%; }
-.stage { position: relative; overflow: hidden; isolation: isolate; background: #e0e6d0; }
+.stage { position: relative; overflow: hidden; isolation: isolate; background: #e5e5e5; }
 canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
 canvas.playing { cursor: crosshair; }
 canvas.show-reticle { cursor: none; }
@@ -65,6 +65,32 @@ kbd { font: 650 11px/1.3 "IBM Plex Mono",Consolas,monospace; border: 1px solid #
 .meter i { display: block; height: 100%; background: #38715b; transform-origin: left; }
 .burning .meter i { background: #af522d; }
 .touch-label { display: none; }
+#art-overlay { position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; }
+#asset-error { position:absolute; bottom:0; width:100%; background:#222; color:white; text-align:center; padding:8px; }
+.art-ready .opening-title h1 { width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.opening-title { background:linear-gradient(0deg,#181818bb,transparent 22%); }
+#title-start { text-shadow:1px 2px 0 #222; }
+.art-ready .dial { background:transparent; border:0; }
+.art-ready .dial::before,.art-ready .dial-hand,.art-ready .time-hand,.art-ready .hub { opacity:0; }
+#weather-art,#item-art { display:inline-block; flex:none; width:17px;height:16px; }
+#item-art { width:20px;height:18px; }
+.art-ready #crouch-key { width:29px;height:18px;padding:0;visibility:hidden; }
+.weather-clock,.position-readout { background:#f1f1f1f0; border-color:#454545; border-radius:3px; box-shadow:2px 2px 0 #27272755; }
+.weather-clock { padding:3px 9px 3px 3px; }
+.weather-line { align-items:center; }
+.key-action,.throw-hint { color:#f6f6f6; background:#2d2d2df2; border:1px solid #898989; border-radius:3px; }
+kbd { color:#f7f7f7; background:#484848; border-color:#aaa; }
+.key-action[data-down="true"],.key-action:active { background:#5b5b5b; }
+.key-action[data-down="true"] kbd { background:#e7e7e7; color:#222; }
+#held-item:enabled::after { color:#ddd; }
+#throw-state { color:#eee; }
+.meter { background:#aaa; }.meter i,.burning .meter i { background:#454545; }
+#guard-charge,.surface,.notice { background:#efefeff2;color:#272727;border-color:#606060; }
+#port-route { color:#424242; }
+.panel { background:#dfdfdf24; }.panel h2 { color:#202020;text-shadow:1px 1px 2px white; }
+#start { background:#282828;border:1px solid #ccc;border-radius:3px; }
+.urgent #round-time { color:#111; text-decoration:underline; }
+button:focus-visible { outline-color:#777; }
 @media(pointer:coarse) {
   .mouse-label { display: none; } .touch-label { display: inline; }
   .key-action,.throw-hint { min-height: 44px; }
@@ -97,3 +123,17 @@ kbd { font: 650 11px/1.3 "IBM Plex Mono",Consolas,monospace; border: 1px solid #
   .race-hud { top: max(5px,env(safe-area-inset-top)); }
   #title-start { bottom: 3%; padding: 5px 15px; }
 }
+@media(max-width:430px) {
+  .actions { gap:2px; }
+  .actions .key-action,.actions .throw-hint { gap:2px;padding-inline:3px;font-size:10.5px; }
+  .actions kbd { font-size:9px;padding-inline:2px; }
+  .art-ready #crouch-key { width:17px;height:16px; }
+  #item-art { width:14px;height:14px; }
+  .throw-hint { display:grid;grid-template-columns:auto auto auto;align-content:center; }
+  .throw-hint #throw-state:not(:empty) { grid-column:1/-1;text-align:center;font-size:9px; }
+  .throw-hint #held-item { min-height:0;padding:1px 0; }
+}
+@media(max-width:329px) {
+  .art-ready #crouch-key { display:none; }
+}
+.race-hud.stack-hud { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"actions actions actions" "clock feedback gap"; }

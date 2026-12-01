@@ -3,6 +3,8 @@
 const OPENING_END = 7.65;
 const AMBUSH_BUSH = -4.35;
 const IMPACT_BEATS = [2.24, 2.70, 2.87, 3.42];
+const STROLL_SPEED=1.8;
+const STROLL_ANCHOR=.34;
 const HUM_PERIOD = 2.65;
 const HUM_NOTES = [
   [.08,329,349,.25], [.40,392,392,.17], [.65,349,349,.20], [.94,494,440,.40]
@@ -30,27 +32,32 @@ function departing(t, begin, from, to, finalSpeed) {
 }
 
 class RobberyOpening {
-  constructor() { this.mode="title"; this.idle=0; this.time=0; }
-  get idleX() { return -8.8 + .85*(1-Math.exp(-this.idle/2.6)) + .075*Math.sin(this.idle*2.35); }
-  begin() {
+  constructor() { this.mode="title";this.idle=0;this.time=0;this.origin=0;this.approach=1.65; }
+  get idleX() { return this.idle*STROLL_SPEED; }
+  get actionTime(){return this.mode==="title"?0:this.time-this.approach+1.65;}
+  begin(frame={width:1000,height:600}) {
     if(this.mode!=="title")return false;
+    const scale=strollScale(frame),distance=(1-STROLL_ANCHOR)*frame.width/scale+1.70;
+    this.origin=this.idleX+distance-AMBUSH_BUSH;
+    this.approach=(distance-1.05)/STROLL_SPEED;
     this.mode="intro";this.time=0;
     return true;
   }
   advance(dt) {
     if(this.mode==="title")this.idle+=dt;
-    else this.time=Math.min(OPENING_END,this.time+dt);
-    return this.mode==="intro" && this.time>=OPENING_END;
+    else this.time=Math.min(this.approach+OPENING_END-1.65,this.time+dt);
+    return this.mode==="intro" && this.time>=this.approach+OPENING_END-1.65;
   }
   pose() {
-    const t=this.time, b=AMBUSH_BUSH;
-    const title=this.mode==="title", hum=humAt(title?this.idle:t,title);
-    const p={x:this.idleX,visible:true,gait:(this.idle+t)*4.7,walk:1,tilt:0,sink:0,crouch:0,face:"hum",mouth:hum?.strength??0,bag:true,groundShadow:true};
+    const t=this.actionTime,b=this.origin+AMBUSH_BUSH;
+    const title=this.mode==="title",hum=title?humAt(this.idle,true):t<1.45?humAt(this.time,true):null;
+    const walked=this.idleX+(title?0:Math.min(this.time,this.approach)*STROLL_SPEED);
+    const p={x:walked,visible:true,gait:walked*4.7,walk:1,tilt:0,sink:0,crouch:0,face:"hum",mouth:hum?.strength??0,bag:true,groundShadow:true};
     const q={x:b,visible:false,walk:0,tilt:0,sink:0,crouch:0,face:"smug",bag:false,groundShadow:true};
-    const view={p,q,t,close:1,scuffle:0,tug:0,anger:0,walkClock:this.idle+t,hum};
+    const view={p,q,t,isTitle:title,origin:this.origin,bushX:b,walked,close:1,scuffle:0,tug:0,anger:0,walkClock:this.idle+this.time,hum};
     if(title)return view;
     if(t<1.65) {
-      p.x=blendPose(this.idleX,b-1.05,cueProgress(t,0,1.65));
+      p.x=walked;
     } else if(t<2.16) {
       const pull=cueProgress(t,1.65,2.16);
       p.x=blendPose(b-1.05,b-.40,smoothProgress(pull));
@@ -69,7 +76,7 @@ class RobberyOpening {
       const peek=smoothProgress(cueProgress(t,3.83,4.20));
       q.x=b+.38;q.sink=1.34*(1-peek);q.crouch=.14;
       if(t>=4.43) {
-        q.x=departing(t,4.43,b+.38,9.8,RIVAL_PACE);
+        q.x=departing(t,4.43,b+.38,this.origin+9.8,RIVAL_PACE);
         q.sink*=1-smoothProgress(cueProgress(t,4.43,4.92));
         q.crouch*=1-smoothProgress(cueProgress(t,4.43,4.92));
         q.face=t<5.85?"smug":null;
@@ -83,7 +90,7 @@ class RobberyOpening {
       p.plant=1-up;
       p.face="angry";view.anger=Math.sin(Math.PI*cueProgress(t,5.94,6.65));
       if(t>=6.40) {
-        p.x=departing(t,6.40,b+.92,0,6.35);
+        p.x=departing(t,6.40,b+.92,this.origin,6.35);
         if(t>7.12)p.face=null;
       }
     }
@@ -92,13 +99,17 @@ class RobberyOpening {
   }
 }
 
+function strollScale(frame){
+  return Math.min(frame.height/5.7,frame.width/(frame.width<550?10.8:17.3));
+}
 function openingCamera(frame,pose) {
-  const closeScale=Math.min(frame.height/5.7,frame.width/(frame.width<550?9.5:17.3));
+  const closeScale=strollScale(frame);
   const scale=blendPose(frame.scale,closeScale,pose.close);
-  const closeLeft=AMBUSH_BUSH-frame.width/closeScale*.64;
+  const focus=pose.isTitle?pose.p.x:Math.min(pose.p.x,pose.bushX-1.05);
+  const closeLeft=focus-frame.width/closeScale*STROLL_ANCHOR;
   const left=blendPose(frame.left+pose.p.x,closeLeft,pose.close);
   return {...frame,left,right:left+frame.width/scale,scale,
-    elevation:blendPose(landElevation(pose.p.x),landElevation(AMBUSH_BUSH),pose.close)};
+    elevation:blendPose(landElevation(pose.p.x-pose.origin),0,pose.close)};
 }
 
 function drawMoneybag(ctx,x,y,sway=0) {

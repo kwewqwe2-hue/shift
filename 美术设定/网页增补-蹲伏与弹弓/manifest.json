@@ -1,0 +1,3576 @@
+{
+  "format": "robbery.sprites/1.0",
+  "title": "100% Chance of Robbery · 网页动作增补",
+  "coordinates": "logical pixels; top-left; +x right, +y down; pivot measured inside full untrimmed cell; rotation positive counterclockwise except HUD angles",
+  "filter": "nearest",
+  "atlas_padding_px": 2,
+  "categories": {
+    "black": "黑色玩家",
+    "ui": "屏内界面",
+    "fx": "天气与反馈",
+    "items": "动物与道具"
+  },
+  "pages": {
+    "web-actions-01": {
+      "file": "web-actions-01.png",
+      "size": [
+        744,
+        385
+      ],
+      "category": "web",
+      "gutter": 2
+    }
+  },
+  "assets": {
+    "black.crouch_idle": {
+      "id": "black.crouch_idle",
+      "name": "压身蹲伏",
+      "category": "black",
+      "size": [
+        58,
+        42
+      ],
+      "count": 5,
+      "duration_ms": [
+        65,
+        65,
+        75,
+        65,
+        145
+      ],
+      "playback": "hold_last",
+      "facing": "right",
+      "pivot": [
+        29,
+        36
+      ],
+      "anchors": [
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            25
+          ],
+          "hand": [
+            41,
+            31
+          ],
+          "offhand": [
+            18,
+            30
+          ],
+          "mouth": [
+            32,
+            30
+          ],
+          "head": [
+            34,
+            20
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            26
+          ],
+          "hand": [
+            41,
+            32
+          ],
+          "offhand": [
+            18,
+            30
+          ],
+          "mouth": [
+            33,
+            30
+          ],
+          "head": [
+            36,
+            21
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            26
+          ],
+          "hand": [
+            41,
+            31
+          ],
+          "offhand": [
+            18,
+            30
+          ],
+          "mouth": [
+            32,
+            30
+          ],
+          "head": [
+            34,
+            21
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            22,
+            26
+          ],
+          "hand": [
+            41,
+            30
+          ],
+          "offhand": [
+            18,
+            30
+          ],
+          "mouth": [
+            30,
+            31
+          ],
+          "head": [
+            32,
+            22
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            22,
+            26
+          ],
+          "hand": [
+            41,
+            30
+          ],
+          "offhand": [
+            18,
+            30
+          ],
+          "mouth": [
+            30,
+            31
+          ],
+          "head": [
+            32,
+            22
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        }
+      ],
+      "attachments": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "clock": "race",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "white.duck",
+        "black.run"
+      ],
+      "method": "取白色蹲姿原轮廓与脚底，换用黑角色平涂及五官，绘制收身与停稳。",
+      "notes": "",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            2,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            20,
+            43,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            64,
+            2,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            21,
+            45,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            126,
+            2,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            21,
+            43,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            188,
+            2,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            22,
+            43,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            250,
+            2,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            22,
+            43,
+            38
+          ]
+        }
+      ],
+      "recipe": {
+        "index_base": 0,
+        "press_frames": [
+          0,
+          1,
+          2
+        ],
+        "settle_frame": 4,
+        "rise_frames": [
+          2,
+          1,
+          0
+        ]
+      }
+    },
+    "black.crouch_move": {
+      "id": "black.crouch_move",
+      "name": "低姿交替前进",
+      "category": "black",
+      "size": [
+        58,
+        42
+      ],
+      "count": 8,
+      "duration_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "playback": "loop",
+      "facing": "right",
+      "pivot": [
+        29,
+        36
+      ],
+      "anchors": [
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            26
+          ],
+          "hand": [
+            41,
+            30
+          ],
+          "offhand": [
+            18,
+            31
+          ],
+          "head": [
+            34,
+            21
+          ],
+          "mouth": [
+            32,
+            30
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            25,
+            36
+          ],
+          "foot_b": [
+            33,
+            33
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            26
+          ],
+          "hand": [
+            42,
+            29
+          ],
+          "offhand": [
+            17,
+            32
+          ],
+          "head": [
+            34,
+            21
+          ],
+          "mouth": [
+            32,
+            30
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            22,
+            36
+          ],
+          "foot_b": [
+            35,
+            34
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            25
+          ],
+          "hand": [
+            43,
+            28
+          ],
+          "offhand": [
+            16,
+            31
+          ],
+          "head": [
+            34,
+            20
+          ],
+          "mouth": [
+            32,
+            29
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            21,
+            36
+          ],
+          "foot_b": [
+            35,
+            36
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            25
+          ],
+          "hand": [
+            42,
+            28
+          ],
+          "offhand": [
+            17,
+            31
+          ],
+          "head": [
+            34,
+            20
+          ],
+          "mouth": [
+            32,
+            29
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            24,
+            34
+          ],
+          "foot_b": [
+            34,
+            36
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            26
+          ],
+          "hand": [
+            41,
+            30
+          ],
+          "offhand": [
+            18,
+            31
+          ],
+          "head": [
+            34,
+            21
+          ],
+          "mouth": [
+            32,
+            30
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            29,
+            33
+          ],
+          "foot_b": [
+            33,
+            36
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            26
+          ],
+          "hand": [
+            40,
+            31
+          ],
+          "offhand": [
+            19,
+            30
+          ],
+          "head": [
+            34,
+            21
+          ],
+          "mouth": [
+            32,
+            30
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            33,
+            33
+          ],
+          "foot_b": [
+            30,
+            36
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            25
+          ],
+          "hand": [
+            39,
+            30
+          ],
+          "offhand": [
+            20,
+            29
+          ],
+          "head": [
+            34,
+            20
+          ],
+          "mouth": [
+            32,
+            29
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            35,
+            35
+          ],
+          "foot_b": [
+            26,
+            36
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            25
+          ],
+          "hand": [
+            40,
+            30
+          ],
+          "offhand": [
+            19,
+            29
+          ],
+          "head": [
+            34,
+            20
+          ],
+          "mouth": [
+            32,
+            29
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "foot_a": [
+            30,
+            36
+          ],
+          "foot_b": [
+            25,
+            34
+          ]
+        }
+      ],
+      "attachments": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "clock": "race",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "white.duck",
+        "black.run"
+      ],
+      "method": "沿用低矮头身剪影，逐帧绘制两脚换重、抬脚与贴地手臂。",
+      "notes": "",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            21,
+            44,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            64,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            16,
+            21,
+            44,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            126,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            15,
+            20,
+            45,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            188,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            16,
+            20,
+            44,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            250,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            21,
+            44,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            312,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            18,
+            21,
+            44,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            374,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            19,
+            20,
+            44,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            436,
+            48,
+            58,
+            42
+          ],
+          "ink": [
+            18,
+            20,
+            44,
+            38
+          ]
+        }
+      ],
+      "recipe": {
+        "gait_phase": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "contact_anchors": [
+          "foot_a",
+          "foot_b"
+        ]
+      }
+    },
+    "black.run_stone": {
+      "id": "black.run_stone",
+      "name": "手持石子跑动",
+      "category": "black",
+      "size": [
+        58,
+        42
+      ],
+      "count": 8,
+      "duration_ms": [
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85
+      ],
+      "playback": "loop",
+      "facing": "right",
+      "pivot": [
+        29,
+        36
+      ],
+      "anchors": [
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            22
+          ],
+          "hand": [
+            38,
+            29
+          ],
+          "offhand": [
+            19,
+            25
+          ],
+          "mouth": [
+            32,
+            26
+          ],
+          "head": [
+            34,
+            15
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            21
+          ],
+          "hand": [
+            40,
+            28
+          ],
+          "offhand": [
+            18,
+            26
+          ],
+          "mouth": [
+            32,
+            25
+          ],
+          "head": [
+            34,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            20
+          ],
+          "hand": [
+            41,
+            26
+          ],
+          "offhand": [
+            17,
+            27
+          ],
+          "mouth": [
+            31,
+            24
+          ],
+          "head": [
+            33,
+            13
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            21
+          ],
+          "hand": [
+            40,
+            24
+          ],
+          "offhand": [
+            18,
+            28
+          ],
+          "mouth": [
+            31,
+            25
+          ],
+          "head": [
+            32,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            22
+          ],
+          "hand": [
+            38,
+            23
+          ],
+          "offhand": [
+            19,
+            29
+          ],
+          "mouth": [
+            31,
+            26
+          ],
+          "head": [
+            32,
+            15
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            21
+          ],
+          "hand": [
+            36,
+            24
+          ],
+          "offhand": [
+            20,
+            28
+          ],
+          "mouth": [
+            31,
+            25
+          ],
+          "head": [
+            32,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            20
+          ],
+          "hand": [
+            35,
+            26
+          ],
+          "offhand": [
+            21,
+            27
+          ],
+          "mouth": [
+            31,
+            24
+          ],
+          "head": [
+            33,
+            13
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            21
+          ],
+          "hand": [
+            36,
+            28
+          ],
+          "offhand": [
+            20,
+            26
+          ],
+          "mouth": [
+            32,
+            25
+          ],
+          "head": [
+            34,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ]
+        }
+      ],
+      "attachments": [
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.stone",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              1,
+              -2
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ]
+      ],
+      "clock": "race",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "black.run",
+        "item.stone"
+      ],
+      "method": "直接复用原跑步帧、全部原挂点和八拍，仅补托石手掌。",
+      "notes": "石子由唯一的 hand 附件绘制。离手后切回相同帧号的 black.run。",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            18,
+            14,
+            43,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            64,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            45,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            126,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            16,
+            12,
+            46,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            188,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            45,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            250,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            18,
+            14,
+            43,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            312,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            19,
+            13,
+            41,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            374,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            19,
+            12,
+            41,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            436,
+            94,
+            58,
+            42
+          ],
+          "ink": [
+            19,
+            13,
+            42,
+            38
+          ]
+        }
+      ],
+      "recipe": {
+        "sync_to": "black.run",
+        "gait_phase": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    "black.sling_aim": {
+      "id": "black.sling_aim",
+      "name": "跑动瞄准",
+      "category": "black",
+      "size": [
+        58,
+        42
+      ],
+      "count": 12,
+      "duration_ms": [
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85
+      ],
+      "playback": "loop",
+      "facing": "right",
+      "pivot": [
+        29,
+        36
+      ],
+      "anchors": [
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            22
+          ],
+          "hand": [
+            40,
+            29
+          ],
+          "offhand": [
+            33,
+            26
+          ],
+          "mouth": [
+            32,
+            26
+          ],
+          "head": [
+            34,
+            15
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            40,
+            29
+          ],
+          "sling_nock": [
+            41,
+            21
+          ],
+          "sling_tip_a": [
+            36,
+            18
+          ],
+          "sling_tip_b": [
+            46,
+            17
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            21
+          ],
+          "hand": [
+            43,
+            28
+          ],
+          "offhand": [
+            40,
+            21
+          ],
+          "mouth": [
+            32,
+            25
+          ],
+          "head": [
+            34,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            43,
+            28
+          ],
+          "sling_nock": [
+            42,
+            20
+          ],
+          "sling_tip_a": [
+            39,
+            17
+          ],
+          "sling_tip_b": [
+            49,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            20
+          ],
+          "hand": [
+            45,
+            28
+          ],
+          "offhand": [
+            42,
+            21
+          ],
+          "mouth": [
+            31,
+            24
+          ],
+          "head": [
+            33,
+            13
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            28
+          ],
+          "sling_nock": [
+            42,
+            21
+          ],
+          "sling_tip_a": [
+            41,
+            17
+          ],
+          "sling_tip_b": [
+            51,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            21
+          ],
+          "hand": [
+            45,
+            28
+          ],
+          "offhand": [
+            40,
+            22
+          ],
+          "mouth": [
+            31,
+            25
+          ],
+          "head": [
+            32,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            28
+          ],
+          "sling_nock": [
+            40,
+            22
+          ],
+          "sling_tip_a": [
+            41,
+            17
+          ],
+          "sling_tip_b": [
+            51,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            22
+          ],
+          "hand": [
+            45,
+            29
+          ],
+          "offhand": [
+            38,
+            24
+          ],
+          "mouth": [
+            31,
+            26
+          ],
+          "head": [
+            32,
+            15
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            29
+          ],
+          "sling_nock": [
+            38,
+            24
+          ],
+          "sling_tip_a": [
+            41,
+            18
+          ],
+          "sling_tip_b": [
+            51,
+            17
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            21
+          ],
+          "hand": [
+            46,
+            28
+          ],
+          "offhand": [
+            39,
+            23
+          ],
+          "mouth": [
+            31,
+            25
+          ],
+          "head": [
+            32,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            46,
+            28
+          ],
+          "sling_nock": [
+            39,
+            23
+          ],
+          "sling_tip_a": [
+            42,
+            17
+          ],
+          "sling_tip_b": [
+            52,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            20
+          ],
+          "hand": [
+            46,
+            28
+          ],
+          "offhand": [
+            39,
+            23
+          ],
+          "mouth": [
+            31,
+            24
+          ],
+          "head": [
+            33,
+            13
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            46,
+            28
+          ],
+          "sling_nock": [
+            39,
+            23
+          ],
+          "sling_tip_a": [
+            42,
+            17
+          ],
+          "sling_tip_b": [
+            52,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            21
+          ],
+          "hand": [
+            45,
+            28
+          ],
+          "offhand": [
+            38,
+            23
+          ],
+          "mouth": [
+            32,
+            25
+          ],
+          "head": [
+            34,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            28
+          ],
+          "sling_nock": [
+            38,
+            23
+          ],
+          "sling_tip_a": [
+            41,
+            17
+          ],
+          "sling_tip_b": [
+            51,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            22
+          ],
+          "hand": [
+            45,
+            29
+          ],
+          "offhand": [
+            38,
+            24
+          ],
+          "mouth": [
+            32,
+            26
+          ],
+          "head": [
+            34,
+            15
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            29
+          ],
+          "sling_nock": [
+            38,
+            24
+          ],
+          "sling_tip_a": [
+            41,
+            18
+          ],
+          "sling_tip_b": [
+            51,
+            17
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            21
+          ],
+          "hand": [
+            46,
+            28
+          ],
+          "offhand": [
+            39,
+            23
+          ],
+          "mouth": [
+            32,
+            25
+          ],
+          "head": [
+            34,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            46,
+            28
+          ],
+          "sling_nock": [
+            39,
+            23
+          ],
+          "sling_tip_a": [
+            42,
+            17
+          ],
+          "sling_tip_b": [
+            52,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            20
+          ],
+          "hand": [
+            46,
+            28
+          ],
+          "offhand": [
+            39,
+            23
+          ],
+          "mouth": [
+            31,
+            24
+          ],
+          "head": [
+            33,
+            13
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            46,
+            28
+          ],
+          "sling_nock": [
+            39,
+            23
+          ],
+          "sling_tip_a": [
+            42,
+            17
+          ],
+          "sling_tip_b": [
+            52,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            21
+          ],
+          "hand": [
+            45,
+            28
+          ],
+          "offhand": [
+            38,
+            23
+          ],
+          "mouth": [
+            31,
+            25
+          ],
+          "head": [
+            32,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            28
+          ],
+          "sling_nock": [
+            38,
+            23
+          ],
+          "sling_tip_a": [
+            41,
+            17
+          ],
+          "sling_tip_b": [
+            51,
+            16
+          ]
+        }
+      ],
+      "attachments": [
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 1
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 2
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 3
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ]
+      ],
+      "clock": "race",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "black.run",
+        "base:item.slingshot"
+      ],
+      "method": "复用原跑步下肢，独立绘制握柄手和拉弦手。弦状态随同一弹弓附件逐帧取用。",
+      "notes": "持续瞄准时只循环零基帧 4–11；身体和附件使用同一帧索引。",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            14,
+            42,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            64,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            45,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            126,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            47,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            188,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            47,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            250,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            14,
+            47,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            312,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            48,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            374,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            48,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            436,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            47,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            498,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            14,
+            47,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            560,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            48,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            622,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            48,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            684,
+            140,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            47,
+            37
+          ]
+        }
+      ],
+      "recipe": {
+        "gait_phase": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          0,
+          1,
+          2,
+          3
+        ],
+        "draw_range": [
+          0,
+          3
+        ],
+        "held_loop": [
+          4,
+          11
+        ],
+        "loop_start_ms": 340,
+        "held_period_ms": 680
+      }
+    },
+    "black.sling_fire": {
+      "id": "black.sling_fire",
+      "name": "跑动松弦",
+      "category": "black",
+      "size": [
+        58,
+        42
+      ],
+      "count": 4,
+      "duration_ms": [
+        55,
+        45,
+        60,
+        65
+      ],
+      "playback": "once",
+      "facing": "right",
+      "pivot": [
+        29,
+        36
+      ],
+      "anchors": [
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            22
+          ],
+          "hand": [
+            45,
+            29
+          ],
+          "offhand": [
+            38,
+            24
+          ],
+          "mouth": [
+            31,
+            26
+          ],
+          "head": [
+            32,
+            15
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            29
+          ],
+          "sling_nock": [
+            38,
+            24
+          ],
+          "sling_tip_a": [
+            41,
+            18
+          ],
+          "sling_tip_b": [
+            51,
+            17
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            21
+          ],
+          "hand": [
+            45,
+            27
+          ],
+          "offhand": [
+            33,
+            24
+          ],
+          "mouth": [
+            31,
+            25
+          ],
+          "head": [
+            32,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            45,
+            27
+          ],
+          "sling_nock": [
+            47,
+            16
+          ],
+          "sling_tip_a": [
+            41,
+            16
+          ],
+          "sling_tip_b": [
+            51,
+            15
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            20
+          ],
+          "hand": [
+            44,
+            27
+          ],
+          "offhand": [
+            30,
+            26
+          ],
+          "mouth": [
+            31,
+            24
+          ],
+          "head": [
+            33,
+            13
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            44,
+            27
+          ],
+          "sling_nock": [
+            44,
+            18
+          ],
+          "sling_tip_a": [
+            40,
+            16
+          ],
+          "sling_tip_b": [
+            50,
+            15
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            21
+          ],
+          "hand": [
+            44,
+            28
+          ],
+          "offhand": [
+            27,
+            28
+          ],
+          "mouth": [
+            32,
+            25
+          ],
+          "head": [
+            34,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            44,
+            28
+          ],
+          "sling_nock": [
+            45,
+            20
+          ],
+          "sling_tip_a": [
+            40,
+            17
+          ],
+          "sling_tip_b": [
+            50,
+            16
+          ]
+        }
+      ],
+      "attachments": [
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 4
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 5
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 6
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ]
+      ],
+      "clock": "race",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "black.run",
+        "base:item.slingshot"
+      ],
+      "method": "复用原跑步下肢，独立绘制握柄手和拉弦手。弦状态随同一弹弓附件逐帧取用。",
+      "notes": "零基帧 1 为松弦画面，弹丸由已有玩法控制。",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            186,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            14,
+            47,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            64,
+            186,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            47,
+            37
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            126,
+            186,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            46,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            188,
+            186,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            46,
+            38
+          ]
+        }
+      ],
+      "recipe": {
+        "gait_phase": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "visual_release_frame": 1,
+        "visual_release_ms": 55,
+        "event_type": "appearance_only"
+      }
+    },
+    "black.sling_recover": {
+      "id": "black.sling_recover",
+      "name": "跑动收手",
+      "category": "black",
+      "size": [
+        58,
+        42
+      ],
+      "count": 4,
+      "duration_ms": [
+        65,
+        70,
+        75,
+        85
+      ],
+      "playback": "hold_last",
+      "facing": "right",
+      "pivot": [
+        29,
+        36
+      ],
+      "anchors": [
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            22
+          ],
+          "hand": [
+            42,
+            29
+          ],
+          "offhand": [
+            25,
+            28
+          ],
+          "mouth": [
+            32,
+            26
+          ],
+          "head": [
+            34,
+            15
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            42,
+            29
+          ],
+          "sling_nock": [
+            42,
+            20
+          ],
+          "sling_tip_a": [
+            38,
+            18
+          ],
+          "sling_tip_b": [
+            48,
+            17
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            24,
+            21
+          ],
+          "hand": [
+            42,
+            28
+          ],
+          "offhand": [
+            22,
+            27
+          ],
+          "mouth": [
+            32,
+            25
+          ],
+          "head": [
+            34,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            42,
+            28
+          ],
+          "sling_nock": [
+            43,
+            20
+          ],
+          "sling_tip_a": [
+            38,
+            17
+          ],
+          "sling_tip_b": [
+            48,
+            16
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            20
+          ],
+          "hand": [
+            42,
+            26
+          ],
+          "offhand": [
+            20,
+            27
+          ],
+          "mouth": [
+            31,
+            24
+          ],
+          "head": [
+            33,
+            13
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            42,
+            26
+          ],
+          "sling_nock": [
+            43,
+            18
+          ],
+          "sling_tip_a": [
+            38,
+            15
+          ],
+          "sling_tip_b": [
+            48,
+            14
+          ]
+        },
+        {
+          "foot": [
+            29,
+            36
+          ],
+          "back": [
+            23,
+            21
+          ],
+          "hand": [
+            40,
+            24
+          ],
+          "offhand": [
+            18,
+            28
+          ],
+          "mouth": [
+            31,
+            25
+          ],
+          "head": [
+            32,
+            14
+          ],
+          "waterline": [
+            29,
+            31
+          ],
+          "sling_grip": [
+            40,
+            24
+          ],
+          "sling_nock": [
+            41,
+            16
+          ],
+          "sling_tip_a": [
+            36,
+            13
+          ],
+          "sling_tip_b": [
+            46,
+            12
+          ]
+        }
+      ],
+      "attachments": [
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 6
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ],
+        [
+          {
+            "asset": "item.slingshot",
+            "anchor": "hand",
+            "z": "front",
+            "offset": [
+              0,
+              0
+            ],
+            "angle_deg": 0,
+            "frame": 0
+          }
+        ]
+      ],
+      "clock": "race",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "black.run",
+        "base:item.slingshot"
+      ],
+      "method": "复用原跑步下肢，独立绘制握柄手和拉弦手。弦状态随同一弹弓附件逐帧取用。",
+      "notes": "收手结束可接同相位跑步。",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            232,
+            58,
+            42
+          ],
+          "ink": [
+            18,
+            14,
+            44,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            64,
+            232,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            44,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            126,
+            232,
+            58,
+            42
+          ],
+          "ink": [
+            18,
+            13,
+            44,
+            38
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            188,
+            232,
+            58,
+            42
+          ],
+          "ink": [
+            17,
+            13,
+            42,
+            37
+          ]
+        }
+      ],
+      "recipe": {
+        "gait_phase": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "resume_next_run_phase": 4
+      }
+    },
+    "ui.key_ctrl": {
+      "id": "ui.key_ctrl",
+      "name": "Ctrl 蹲伏键",
+      "category": "ui",
+      "size": [
+        42,
+        24
+      ],
+      "count": 2,
+      "duration_ms": [
+        100,
+        100
+      ],
+      "playback": "manual",
+      "facing": "screen",
+      "pivot": [
+        21,
+        12
+      ],
+      "anchors": [
+        {},
+        {}
+      ],
+      "attachments": [
+        [],
+        []
+      ],
+      "clock": "ui",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "ui.key_shift"
+      ],
+      "method": "沿用已交键帽的外形、明暗与按下位移，更换为新键意。",
+      "notes": "",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            278,
+            42,
+            24
+          ],
+          "ink": [
+            1,
+            1,
+            41,
+            22
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            48,
+            278,
+            42,
+            24
+          ],
+          "ink": [
+            1,
+            3,
+            41,
+            22
+          ]
+        }
+      ],
+      "recipe": {
+        "idle_frame": 0,
+        "pressed_frame": 1
+      }
+    },
+    "ui.key_touch_crouch": {
+      "id": "ui.key_touch_crouch",
+      "name": "触屏蹲伏键",
+      "category": "ui",
+      "size": [
+        25,
+        24
+      ],
+      "count": 2,
+      "duration_ms": [
+        100,
+        100
+      ],
+      "playback": "manual",
+      "facing": "screen",
+      "pivot": [
+        12,
+        12
+      ],
+      "anchors": [
+        {},
+        {}
+      ],
+      "attachments": [
+        [],
+        []
+      ],
+      "clock": "ui",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "ui.key_touch_jump"
+      ],
+      "method": "沿用已交键帽的外形、明暗与按下位移，更换为新键意。",
+      "notes": "",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            306,
+            25,
+            24
+          ],
+          "ink": [
+            1,
+            1,
+            24,
+            22
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            31,
+            306,
+            25,
+            24
+          ],
+          "ink": [
+            1,
+            3,
+            24,
+            22
+          ]
+        }
+      ],
+      "recipe": {
+        "idle_frame": 0,
+        "pressed_frame": 1
+      }
+    },
+    "fx.lightning_warn_red": {
+      "id": "fx.lightning_warn_red",
+      "name": "红色地面落雷预警",
+      "category": "fx",
+      "size": [
+        24,
+        26
+      ],
+      "count": 3,
+      "duration_ms": [
+        180,
+        140,
+        180
+      ],
+      "playback": "loop",
+      "facing": "screen",
+      "pivot": [
+        12,
+        24
+      ],
+      "anchors": [
+        {
+          "ground": [
+            12,
+            24
+          ],
+          "tip": [
+            12,
+            22
+          ]
+        },
+        {
+          "ground": [
+            12,
+            24
+          ],
+          "tip": [
+            12,
+            22
+          ]
+        },
+        {
+          "ground": [
+            12,
+            24
+          ],
+          "tip": [
+            12,
+            22
+          ]
+        }
+      ],
+      "attachments": [
+        [],
+        [],
+        []
+      ],
+      "clock": "environment",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "ui.warning",
+        "fx.forecast"
+      ],
+      "method": "无框阶梯叹号，红色填充、近黑内轮廓和浅色外轮廓；闪动时地面点固定。",
+      "notes": "ground 对齐已有预警落点，时长由现有天气事件决定。",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            334,
+            24,
+            26
+          ],
+          "ink": [
+            9,
+            3,
+            17,
+            25
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            30,
+            334,
+            24,
+            26
+          ],
+          "ink": [
+            8,
+            0,
+            18,
+            25
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            58,
+            334,
+            24,
+            26
+          ],
+          "ink": [
+            9,
+            2,
+            17,
+            25
+          ]
+        }
+      ]
+    }
+  },
+  "asset_extensions": {
+    "item.slingshot": {
+      "id": "item.slingshot",
+      "name": "原弹弓 · 手动弦帧",
+      "category": "items",
+      "size": [
+        18,
+        19
+      ],
+      "count": 7,
+      "duration_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "playback": "manual",
+      "facing": "right",
+      "pivot": [
+        8,
+        14
+      ],
+      "anchors": [
+        {
+          "grip": [
+            8,
+            14
+          ],
+          "landing": [
+            9,
+            17
+          ],
+          "tip_a": [
+            4,
+            3
+          ],
+          "tip_b": [
+            14,
+            2
+          ],
+          "nock": [
+            9,
+            6
+          ]
+        },
+        {
+          "grip": [
+            8,
+            14
+          ],
+          "landing": [
+            9,
+            17
+          ],
+          "tip_a": [
+            4,
+            3
+          ],
+          "tip_b": [
+            14,
+            2
+          ],
+          "nock": [
+            7,
+            6
+          ]
+        },
+        {
+          "grip": [
+            8,
+            14
+          ],
+          "landing": [
+            9,
+            17
+          ],
+          "tip_a": [
+            4,
+            3
+          ],
+          "tip_b": [
+            14,
+            2
+          ],
+          "nock": [
+            5,
+            7
+          ]
+        },
+        {
+          "grip": [
+            8,
+            14
+          ],
+          "landing": [
+            9,
+            17
+          ],
+          "tip_a": [
+            4,
+            3
+          ],
+          "tip_b": [
+            14,
+            2
+          ],
+          "nock": [
+            3,
+            8
+          ]
+        },
+        {
+          "grip": [
+            8,
+            14
+          ],
+          "landing": [
+            9,
+            17
+          ],
+          "tip_a": [
+            4,
+            3
+          ],
+          "tip_b": [
+            14,
+            2
+          ],
+          "nock": [
+            1,
+            9
+          ]
+        },
+        {
+          "grip": [
+            8,
+            14
+          ],
+          "landing": [
+            9,
+            17
+          ],
+          "tip_a": [
+            4,
+            3
+          ],
+          "tip_b": [
+            14,
+            2
+          ],
+          "nock": [
+            10,
+            3
+          ]
+        },
+        {
+          "grip": [
+            8,
+            14
+          ],
+          "landing": [
+            9,
+            17
+          ],
+          "tip_a": [
+            4,
+            3
+          ],
+          "tip_b": [
+            14,
+            2
+          ],
+          "nock": [
+            8,
+            5
+          ]
+        }
+      ],
+      "attachments": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "clock": "owner",
+      "gate": "active",
+      "trim": false,
+      "offset": [
+        0,
+        0
+      ],
+      "source_refs": [
+        "base:item.slingshot"
+      ],
+      "method": "第 0 帧直接取主包原图；其余仅更换弦的像素，复用同一叉架与握柄。",
+      "notes": "用附件 frame 选择绷紧、回弹或静止外观。没有指定帧时始终显示 0。",
+      "frames": [
+        {
+          "page": "web-actions-01",
+          "rect": [
+            2,
+            364,
+            18,
+            19
+          ],
+          "ink": [
+            3,
+            2,
+            16,
+            18
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            24,
+            364,
+            18,
+            19
+          ],
+          "ink": [
+            3,
+            2,
+            16,
+            18
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            46,
+            364,
+            18,
+            19
+          ],
+          "ink": [
+            3,
+            2,
+            16,
+            18
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            68,
+            364,
+            18,
+            19
+          ],
+          "ink": [
+            3,
+            2,
+            16,
+            18
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            90,
+            364,
+            18,
+            19
+          ],
+          "ink": [
+            1,
+            2,
+            16,
+            18
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            112,
+            364,
+            18,
+            19
+          ],
+          "ink": [
+            3,
+            2,
+            16,
+            18
+          ]
+        },
+        {
+          "page": "web-actions-01",
+          "rect": [
+            134,
+            364,
+            18,
+            19
+          ],
+          "ink": [
+            3,
+            2,
+            16,
+            18
+          ]
+        }
+      ]
+    }
+  },
+  "external_assets": [
+    "item.stone",
+    "item.slingshot"
+  ],
+  "notes": {
+    "assembly": "合并 pages；asset_extensions 先并入运行时 assets，再并入本包的九个新 assets。全体角色仍用原足底枢轴。",
+    "item_identity": "扩展项沿用 item.slingshot 的原有 ID、画布、枢轴和第 0 帧，仅增加可手动选用的弦形。用原 attachments[].frame 取帧。石子与弹弓每帧各按所持物只画一次。",
+    "sling": "hand 为握柄手，offhand 为拉弦手；sling_nock 为弦袋，松手后与 offhand 分离。三段始终面向右。帧范围均从 0 数。",
+    "aim_clock": "按下先播帧 0–3，达到 340 ms 后持续瞄准反复取帧 4–11。若直接用原 loop 取帧器，先将瞄准毫秒映射为 340 + ((t - 340) mod 680)。此映射仅在 t >= 340 ms 使用。",
+    "manual": "两个键帽均为帧 0 空闲、帧 1 按下。红色叹号的 pivot 与 ground 同点。"
+  }
+}

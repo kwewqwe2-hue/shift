@@ -1,0 +1,38 @@
+100% Chance of Robbery — Music and sound credits
+
+Race music
+“Flowerbed Fields [Loop]” by Zane Little Music (CC0 1.0). Original Ogg loop.
+https://opengameart.org/content/flowerbed-fields-loop
+
+Clear skies, wind and receding rain
+“Park ambiences” by Thimras (CC0 1.0). Excerpts of park_ambience_birds.wav,
+park_ambience_wind.wav and park_ambience_river.wav, respectively. Filtered,
+downmixed, level-adjusted and crossfaded to loop.
+https://opengameart.org/content/park-ambiences
+
+Rain and storm bed
+“Rain on Window Loop” by alxl, used under the author's CC0 1.0 option.
+Converted to Ogg Vorbis, filtered and level-adjusted.
+https://opengameart.org/content/rain-on-window-loop
+
+Lightning impact
+“Thunder, Very Close, Rain, 01.wav” by InspectorJ (www.jshaw.co.uk),
+licensed under Creative Commons Attribution 3.0 Unported.
+Excerpt trimmed to the clap, filtered, downmixed, level-adjusted, faded and
+converted to Ogg Vorbis.
+https://opengameart.org/content/thunder-very-close-rain-01
+https://creativecommons.org/licenses/by/3.0/
+
+Confirmed NPC hit
+“sfx_damage_hit3.wav” from “The Essential Retro Video Game Sound Effects
+Collection [512 sounds]” by Juhani Junkala / SubspaceAudio (CC0 1.0).
+Converted to Ogg Vorbis and level-adjusted.
+https://opengameart.org/content/512-sound-effects-8-bit-style
+
+Weather-clock rewind
+“Reversing Time / Stuck in Time” by isaiah658 (CC0 1.0). Original Ogg loop.
+https://opengameart.org/content/reversing-time-stuck-in-time
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+

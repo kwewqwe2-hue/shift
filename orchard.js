@@ -2,7 +2,7 @@
 
 const FRUIT_BOOST_TIME = 4;
 const FRUIT_BOOST_FACTOR = 1.28;
-const LIGHTNING_WARNING = 2;
+const LIGHTNING_WARNING = typeof LONG_ROUTE!=="undefined" && LONG_ROUTE ? 1.5 : 2;
 const LIGHTNING_STUN = 2;
 const STRIKE_RADIUS = 1.35;
 const TREE_BURN_TIME = 3;
@@ -12,6 +12,9 @@ const LOG_WIDTH = 1.48;
 const LOG_HEIGHT = 0.46;
 const TRIP_TIME = 0.95;
 const FRUIT_HEIGHT = 0.17;
+const RIPE_HANG=.20;
+const TREE_PIXEL_METRES=.046;
+const TREE_ROOT_BURY=.055;
 
 const TREE_RAINFALL = { clear: 0, rain: 0.7, wind: 0, storm: 1, after: 0 };
 
@@ -21,14 +24,44 @@ function nearestOnTrack(position, reference) {
 
 function treeSize(tree) { return tree.baseSize + 0.38 * tree.growth; }
 
+// The body is uniformly scaled about its painted root. Frame selection is
+// shared by collision and drawing so the animated crown owns its sockets.
+function standingTreePose(tree,phase,clock,now,atlas=globalThis.RobberyAtlas,growth=tree.growth) {
+  const id=tree.condition==="burning"?"orchard.tree_burn":phase==="wind"?"orchard.tree_wind":
+    tree.landmark?"orchard.tree_back":"orchard.tree_grow";
+  const asset=atlas?.assets[id];
+  if(!asset)return null;
+  let index=0;
+  if(id==="orchard.tree_grow")index=Math.round(Math.max(0,Math.min(1,growth))*(asset.count-1));
+  else if(asset.count>1){
+    const durations=asset.duration_ms,total=durations.reduce((sum,n)=>sum+n,0);
+    const time=Math.max(0,(id==="orchard.tree_burn"?now-tree.ignitedAt:clock)*1000);
+    let ms=asset.playback==="loop"?time%total:Math.min(time,total-1);
+    while(index<asset.count-1&&ms>=durations[index]){
+      ms-=durations[index];
+      index++;
+    }
+  }
+  return {id,index,root:asset.frames[index].rootContact??asset.pivot,anchors:asset.anchors[index]};
+}
+
+function treeSocket(tree,fruit,pose=tree.branchPose,growth=tree.growth) {
+  const size=tree.baseSize+.38*growth,ground=landElevation(tree.position);
+  const point=pose?.anchors[fruit.socket];
+  if(!point)return {x:tree.position+fruit.branchX*size,y:ground+fruit.branchY*size};
+  const unit=TREE_PIXEL_METRES*size;
+  return {x:tree.position+(point[0]-pose.root[0])*unit,
+    y:ground-TREE_ROOT_BURY+(pose.root[1]-point[1])*unit};
+}
+
 function fruitDistance(tree, fruit) {
   return fruit.state === "ripe" || fruit.state === "bud"
-    ? tree.position + fruit.branchX * treeSize(tree) : fruit.position;
+    ? treeSocket(tree,fruit).x : fruit.position;
 }
 
 function fruitHeight(tree, fruit) {
   return fruit.state === "ripe" || fruit.state === "bud"
-    ? fruit.branchY * treeSize(tree) : fruit.height;
+    ? treeSocket(tree,fruit).y-(LONG_ROUTE&&fruit.state==="ripe"?RIPE_HANG:0) : fruit.height;
 }
 
 function fruitContact(x0, y0, x1, y1, x, y, radius) {
@@ -48,8 +81,8 @@ function createTree(position, growth, baseSize, landmark) {
   const branches = [[-1.05, 2.88, 0.73], [0.97, 3.09, 0.89]];
   return {
     position, growth, baseSize, landmark, condition: "standing", rainfall: 0, wetness: 0, ignitedAt: 0,
-    fruits: branches.map(([branchX, branchY, ripensAt]) => ({
-      branchX, branchY, ripensAt, state: "bud", wetness: 0, position: 0, height: 0, fallSpeed: 0,
+    fruits: branches.map(([branchX, branchY, ripensAt],i) => ({
+      socket:i===0?"branch_1":"branch_3",branchX, branchY, ripensAt, state: "bud", wetness: 0, position: 0, height: 0, fallSpeed: 0,
     })),
   };
 }
@@ -77,6 +110,7 @@ class TrackEnvironment {
       if (tree.condition === "standing") {
         const growthRate = 0.006 + 0.112 * tree.rainfall + 0.006 * tree.wetness;
         tree.growth = this.course ? this.course.growthAt(tree,this.course.clock) : Math.min(1, tree.growth + growthRate * dt);
+        if(this.course)tree.branchPose=standingTreePose(tree,phase,this.course.clock,now,this.course.treeAtlas);
       }
       if (tree.condition === "burning" && now - tree.ignitedAt >= TREE_BURN_TIME) tree.condition = "falling";
       if (tree.condition === "falling") {
@@ -101,8 +135,9 @@ class TrackEnvironment {
           if (phase==="wind") fruit.position=trackPosition(fruit.position+1.35*dt);
           fruit.height -= fruit.fallSpeed * dt + 6 * dt * dt;
           fruit.fallSpeed += 12 * dt;
-          if (fruit.height <= FRUIT_HEIGHT) {
-            fruit.height = FRUIT_HEIGHT;
+          const floor=landElevation(fruit.position)+FRUIT_HEIGHT;
+          if (fruit.height <= floor) {
+            fruit.height = floor;
             fruit.state = "ground";
           }
         }
@@ -117,7 +152,7 @@ class TrackEnvironment {
         if (fruit.state !== "ripe") continue;
         const x = nearestOnTrack(fruitDistance(tree, fruit), x0);
         const y = fruitHeight(tree, fruit);
-        const t = fruitContact(x0, y0, x1, y1, x, y, radius);
+        const t = fruitContact(x0, y0, x1, y1, x, y, this.course?Math.max(.34,radius):radius);
         if (t !== Infinity && (!best || t < best.t)) best = { tree, fruit, x, y, t };
       }
     }
@@ -159,7 +194,7 @@ class TrackEnvironment {
     if (!game.course && merchant.hasGun && !merchant.forecasted && [game.player,game.target].some(r=>{
       const aheadOfRunner=nearestOnTrack(merchant.position,r.distance)-r.distance;
       const approach=aheadOfRunner/Math.max(1,r.travelSpeed||0);
-      return approach>1.8 && approach<LIGHTNING_WARNING+MERCHANT_STUN-.3;
+      return approach>LIGHTNING_WARNING-.2 && approach<LIGHTNING_WARNING+MERCHANT_STUN-.3;
     })) {
       merchant.forecasted=true;
       return merchant.position + (this.random()-.5)*.7;
@@ -220,14 +255,17 @@ class TrackEnvironment {
   }
 
   impact(game,slot,hitShop) {
+      // Called on the forward strike edge, independently of what the bolt hits.
+      game.audioMarks.thunder++;
       const waterHit = game.harbour.strike(slot.position, game.elapsed, slot.damagedBoats);
       game.meadow.killInSpan(slot.position,-STRIKE_RADIUS,STRIKE_RADIUS);
       if(hitShop)game.port.lightning(slot.position,game.elapsed);
       for (const runner of [game.player, game.target]) {
         const conducted = waterHit && isSwimming(runner);
         const direct = Math.abs(nearestOnTrack(slot.position, runner.distance) - runner.distance) <= STRIKE_RADIUS;
-        if (!direct && !conducted) continue;
+        if ((!direct && !conducted)||slot.affectedRunners?.has(runner)) continue;
         stunRunner(runner,game.elapsed,LIGHTNING_STUN,conducted?"water":"lightning");
+        slot.affectedRunners?.add(runner);
       }
       for (const tree of this.trees) {
         if (tree.condition !== "standing" || Math.abs(nearestOnTrack(tree.position, slot.position) - slot.position) > STRIKE_RADIUS) continue;
@@ -237,6 +275,7 @@ class TrackEnvironment {
           if (fruit.state === "bud" || fruit.state === "ripe") fruit.state = "scorched";
         }
       }
+      return waterHit;
   }
 
   logAhead(distance, reach) {

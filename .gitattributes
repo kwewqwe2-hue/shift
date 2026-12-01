@@ -1,4 +1,9 @@
-# Keep the approved standalone runtime byte-identical on all platforms.
-/*.js -text
+# Keep shared game scripts identical across the browser and engine checkouts.
+*.js -text
 /*.css -text
 /*.html -text
+*.png binary
+*.ogg binary
+*.dll binary
+*.zip binary
+

@@ -1,14 +1,15 @@
 "use strict";
 
-const chase = new Chase(Math.random,new WeatherCourse());
+const chase = new Chase(Math.random,new WeatherCourse(RobberyAtlas));
 const canvas = document.getElementById("scene");
-const scene = new ChaseScene(canvas,chase);
+const scene = new ArtScene(canvas,chase,RobberyAtlas);
 const panel = document.getElementById("panel");
 const startButton = document.getElementById("start");
 const jumpButton = document.getElementById("jump");
 const jumpLabel = jumpButton.querySelector("span");
 const guardCharge = document.getElementById("guard-charge");
 const rewindButton = document.getElementById("rewind");
+const crouchButton = document.getElementById("crouch");
 const gapOutput = document.getElementById("gap");
 const portRoute = document.getElementById("port-route");
 const weatherClock = document.getElementById("weather-clock");
@@ -27,6 +28,8 @@ const raceHud=document.getElementById("race-hud");
 const weatherSecond=document.getElementById("weather-second");
 const opening=new RobberyOpening();
 const openingSound=new OpeningSound();
+const raceAudio=new RaceAudio();
+let raceNeedsGesture=true;
 let stageMode="title";
 function showScreen(next) {
   stageMode=next;document.body.dataset.screen=next;
@@ -34,6 +37,7 @@ function showScreen(next) {
   panel.hidden=next!=="result";
   raceHud.hidden=controls.hidden=next!=="running";
   if(next!=="running"){surface.hidden=true;notice.hidden=true;}
+  if(next==="running"||next==="result")raceAudio.update(stageMode,chase);
 }
 const clockKey=`The green hand follows the ${chase.course.sky.period}-second weather cycle. The orange hand shows time left in the ${chase.duration}-second race.`;
 weatherClock.title=clockKey;
@@ -46,13 +50,16 @@ function measureHud() {
   if(raceHud.hidden)return;
   const room=(raceHud.clientWidth-weatherClock.offsetWidth)/2;
   raceHud.classList.toggle("side-clock",Math.max(controls.scrollWidth,gapPanel.offsetWidth)+9>room);
+  raceHud.classList.toggle("stack-hud",controls.scrollWidth+weatherClock.offsetWidth+gapPanel.offsetWidth+20>raceHud.clientWidth);
   chase.course.hudBottom=raceHud.getBoundingClientRect().bottom-canvas.getBoundingClientRect().top;
+  scene.measureHud();
 }
 const hudObserver=new ResizeObserver(measureHud);
 for(const el of [raceHud,controls,weatherClock,gapPanel])hudObserver.observe(el);
 
 const shiftKeys = new Set();
 const shiftPointers = new Set();
+const ctrlKeys=new Set(),ctrlPointers=new Set();
 let spaceHeld = false;
 let jumpPointer = null;
 let lastTime = null;
@@ -65,6 +72,7 @@ const STEP = 1 / 120;
 function clearInput() {
   shiftKeys.clear();
   shiftPointers.clear();
+  ctrlKeys.clear();ctrlPointers.clear();
   spaceHeld = false;
   jumpPointer = null;
   chase.rewinding = false;
@@ -78,6 +86,10 @@ function rewindHeld() {
 
 function reflectInputs() {
   const rewinding = rewindHeld();
+  const low=ctrlKeys.size>0||ctrlPointers.size>0;
+  chase.setCrouching(low);
+  crouchButton.dataset.down=String(low);
+  crouchButton.setAttribute("aria-pressed",String(low));
   jumpButton.dataset.down = String(spaceHeld || jumpPointer !== null);
   rewindButton.dataset.down = String(rewinding);
   rewindButton.setAttribute("aria-pressed", String(rewinding));
@@ -112,7 +124,7 @@ function updateClock() {
 function updateThrowHint() {
   const kind=chase.heldItem;
   heldButton.textContent=kind==="animal"?(chase.course?(chase.player.animals[0]?.species==="hare"?"Hare ×1":"Hedgehog ×1"):"Critters ×"+chase.player.animals.length):
-    kind==="gun"?"Stun gun ×"+chase.player.gunAmmo:kind==="empty"?"Empty":chase.course?"Pebbles ×"+chase.player.pebbles:"Stones";
+    kind==="sling"?"Slingshot":kind==="gun"?"Stun gun ×"+chase.player.gunAmmo:kind==="empty"?"Empty":chase.course?"Pebbles ×"+chase.player.pebbles:"Stones";
   const canSwitch=chase.phase==="running" && chase.items().length>1;
   heldButton.disabled=!canSwitch;
   heldButton.setAttribute("aria-label",(kind==="empty"?"Hands empty":"Holding "+heldButton.textContent)+(canSwitch?". Select to switch items.":"."));
@@ -121,7 +133,8 @@ function updateThrowHint() {
   throwState.classList.toggle("cooling", cooling);
   if (chase.phase === "running" && runnerLocked(chase.player, chase.elapsed)) {
     throwState.textContent = chase.player.stunUntil > chase.elapsed ? "Stunned" : "Getting up";
-  } else if (cooling) throwState.textContent = (Math.ceil(cooldown * 10) / 10).toFixed(1) + " s";
+  } else if(kind==="sling" && chase.port.playerSlingAim)throwState.textContent="Aiming";
+  else if (cooling) throwState.textContent = (Math.ceil(cooldown * 10) / 10).toFixed(1) + " s";
   else throwState.textContent = "";
 }
 
@@ -137,6 +150,7 @@ function updateHud() {
   updateThrowHint();
   const boat = chase.player.boat;
   const swimming = isSwimming(chase.player);
+  const crest=chase.phase==="running" && chase.waves.surfExposed!==false && chase.waves.at(chase.player);
   const fieldPace=Boolean(chase.course) && ["grass","slope"].includes(terrainAt(chase.player.distance));
   surface.hidden=stageMode!=="running" || !(boat || swimming || (fieldPace && chase.course.poolDepth(chase.player.distance)>.12));
   surface.classList.toggle("at-sea", Boolean(boat) || swimming);
@@ -148,8 +162,8 @@ function updateHud() {
     wetValue.textContent = boat.hp + " / " + HULL_HP;
     wetFill.style.transform = "scaleX(" + boat.hp / HULL_HP + ")";
   } else if (swimming) {
-    surfaceLabel.textContent = "Swimming";
-    wetValue.textContent = "";
+    surfaceLabel.textContent = crest?.direction>0?"Swell push":"Swimming";
+    wetValue.textContent = crest?.direction>0?chase.player.travelSpeed.toFixed(2)+" m/s":"";
   } else if (fieldPace) {
     const depth=chase.course.poolDepth(chase.player.distance);
     surfaceLabel.textContent=depth>.05&&chase.player.height<.15?"Floodwater":terrainAt(chase.player.distance)==="slope"?"Downhill":"Grass";
@@ -160,7 +174,6 @@ function updateHud() {
     wetValue.textContent = Math.round(chase.wetness * 100) + "%";
     wetFill.style.transform = "scaleX(" + chase.wetness + ")";
   }
-  const crest=chase.phase==="running" && chase.waves.surfExposed!==false && chase.waves.at(chase.player);
   jumpLabel.textContent=crest ? (crest.direction>0?"Surf":"Clear wave") : chase.player.streetBlock ? "Vault" : "Jump";
   jumpButton.setAttribute("aria-label",jumpLabel.textContent+" (Space)");
   guardCharge.hidden=!chase.player.shield;
@@ -172,6 +185,7 @@ function updateHud() {
 
 function startChase() {
   openingSound.finish();
+  scene.resultAge=0;
   clearInput();
   chase.start();
   showScreen("running");
@@ -179,6 +193,7 @@ function startChase() {
   panel.hidden = true;
   jumpButton.disabled = false;
   rewindButton.disabled = false;
+  crouchButton.disabled=false;
   lastTime = null;
   accumulator = 0;
   updateHud();
@@ -195,28 +210,43 @@ function finishChase() {
   startButton.textContent="Try again";
   jumpButton.disabled = true;
   rewindButton.disabled = true;
+  crouchButton.disabled=true;
   updateHud();
   startButton.focus({ preventScroll: true });
 }
 
-startButton.addEventListener("click",()=>{if(stageMode==="result")startChase();});
-function beginOpening() {
-  if(stageMode!=="title" || !opening.begin())return;
+function primeRaceAudio(event) {
+  if(!event?.isTrusted||document.hidden||blurred||(!raceNeedsGesture&&!raceAudio.needsGesture))return;
+  raceAudio.prime();
+  const active=navigator.userActivation?.isActive??!(event.type==="pointerdown"&&event.pointerType==="touch");
+  raceNeedsGesture=!active;
+}
+startButton.addEventListener("click",event=>{
+  if(stageMode!=="result")return;
+  raceNeedsGesture=true;
+  primeRaceAudio(event);
+  startChase();
+});
+function beginOpening(event) {
+  if(stageMode!=="title" || !opening.begin(raceCamera(chase,scene.width,scene.height)))return;
+  primeRaceAudio(event);
   openingSound.silence();
   openingSound.unlock();
   clearInput();showScreen("intro");lastTime=null;
   canvas.focus({preventScroll:true});
 }
 // Touch activation can be granted on release, after the stage's pointerdown.
-function unlockOnRelease() {
+function unlockOnRelease(event) {
+  if(stageMode==="intro"||stageMode==="running")primeRaceAudio(event);
   if(stageMode==="intro" && openingSound.ctx?.state!=="running")wakeOpeningSound();
 }
 window.addEventListener("pointerup",unlockOnRelease,true);
 window.addEventListener("touchend",unlockOnRelease,{capture:true,passive:true});
 document.getElementById("title-start").addEventListener("click",beginOpening);
 canvas.closest(".stage").addEventListener("pointerdown",event=>{
-  if(stageMode!=="title" || event.button!==0)return;
-  event.preventDefault();beginOpening();
+  if(event.button!==0)return;
+  if(stageMode==="title"){event.preventDefault();beginOpening(event);}
+  else if(stageMode==="intro"||stageMode==="running")primeRaceAudio(event);
 },true);
 heldButton.addEventListener("click",()=>{
   chase.cycleItem();
@@ -239,6 +269,7 @@ function aimAtPointer(event) {
     clearAim();
   } else {
     scene.aim = point;
+    scene.aimAt=chase.elapsed;
     canvas.classList.add("show-reticle");
   }
   return point;
@@ -249,6 +280,7 @@ canvas.addEventListener("pointermove", event => {
 });
 canvas.addEventListener("pointerleave", clearAim);
 canvas.addEventListener("pointercancel", clearAim);
+canvas.addEventListener("contextmenu",event=>{if(chase.phase==="running"&&chase.player.crouchHeld)event.preventDefault();});
 canvas.addEventListener("pointerdown", event => {
   if (chase.phase !== "running" || event.button !== 0) return;
   event.preventDefault();
@@ -263,11 +295,13 @@ window.addEventListener("keydown", event => {
     if(event.target.closest?.("a") || event.isComposing)return;
     openingKeys.add(event.code||event.key);
     event.preventDefault();
-    if(stageMode==="title" && !event.repeat)beginOpening();
+    if(stageMode==="title" && !event.repeat)beginOpening(event);
+    else if(stageMode==="intro"&&!event.repeat)primeRaceAudio(event);
     return;
   }
   if(openingKeys.has(event.code||event.key)||event.repeat)return;
-  if (chase.phase !== "running" || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (chase.phase !== "running" || event.altKey || event.metaKey) return;
+  primeRaceAudio(event);
   if (event.code === "Space") {
     event.preventDefault();
     if (!spaceHeld && !event.repeat) chase.jump();
@@ -275,6 +309,8 @@ window.addEventListener("keydown", event => {
   } else if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
     event.preventDefault();
     shiftKeys.add(event.code);
+  } else if(event.code==="ControlLeft"||event.code==="ControlRight") {
+    event.preventDefault();ctrlKeys.add(event.code);
   } else return;
   reflectInputs();
 });
@@ -283,13 +319,14 @@ window.addEventListener("keyup", event => {
   openingKeys.delete(event.code||event.key);
   if (event.code === "Space") spaceHeld = false;
   else if (event.code === "ShiftLeft" || event.code === "ShiftRight") shiftKeys.delete(event.code);
+  else if(event.code==="ControlLeft"||event.code==="ControlRight")ctrlKeys.delete(event.code);
   else return;
   reflectInputs();
 });
 
 // Jump and rewind also work by touch or mouse. Each held pointer is released
 // independently, including when its capture is interrupted by the browser.
-for (const button of [jumpButton, rewindButton]) {
+for (const button of [jumpButton, rewindButton,crouchButton]) {
   button.addEventListener("pointerdown", event => {
     if (chase.phase !== "running" || event.button !== 0) return;
     event.preventDefault();
@@ -297,12 +334,14 @@ for (const button of [jumpButton, rewindButton]) {
     if (button === jumpButton) {
       jumpPointer = event.pointerId;
       chase.jump();
-    } else shiftPointers.add(event.pointerId);
+    } else if(button===crouchButton)ctrlPointers.add(event.pointerId);
+    else shiftPointers.add(event.pointerId);
     reflectInputs();
   });
   function release(event) {
     if (button === jumpButton && jumpPointer === event.pointerId) jumpPointer = null;
     if (button === rewindButton) shiftPointers.delete(event.pointerId);
+    if(button===crouchButton)ctrlPointers.delete(event.pointerId);
     reflectInputs();
   }
   button.addEventListener("pointerup", release);
@@ -311,6 +350,10 @@ for (const button of [jumpButton, rewindButton]) {
 }
 
 function suspendFrame() {
+  if(document.hidden||blurred){
+    raceNeedsGesture=true;
+    raceAudio.suspend();
+  }
   openingSound.silence();
   clearInput();
   lastTime = null;
@@ -324,14 +367,15 @@ window.addEventListener("focus",()=>{blurred=false;lastTime=null;wakeOpeningSoun
 document.addEventListener("visibilitychange",()=>{suspendFrame();wakeOpeningSound();});
 
 function frame(time) {
+  if(!scene.loaded){lastTime=null;requestAnimationFrame(frame);return;}
   if (!document.hidden && !blurred) {
     const delta = lastTime === null ? 0 : Math.max(0, (time - lastTime) / 1000);
     if(stageMode==="title" || stageMode==="intro"){
-      const before=opening.time,done=opening.advance(Math.min(.1,delta));
+      const before=opening.actionTime,done=opening.advance(Math.min(.1,delta));
       if(done){startChase();scene.draw(chase);}
       else {
         const pose=opening.pose();
-        openingSound.play(pose.hum,before,opening.time);
+        openingSound.play(pose.hum,before,opening.actionTime);
         scene.draw(chase,pose);
       }
       lastTime=time;requestAnimationFrame(frame);return;
@@ -343,6 +387,7 @@ function frame(time) {
         chase.step(STEP, rewindHeld());
         accumulator -= STEP;
       }
+      raceAudio.update(stageMode,chase);
       if (chase.phase !== "running") finishChase();
       hudElapsed += delta;
       if (hudElapsed >= 0.06) {
@@ -350,7 +395,9 @@ function frame(time) {
         hudElapsed = 0;
       }
     }
-    if (running || scene.needsRedraw) scene.draw(chase);
+    const closing=stageMode==="result"&&(scene.resultAge??0)<1.25;
+    if(closing&&!running)scene.resultAge=Math.min(1.25,(scene.resultAge??0)+Math.min(.1,delta));
+    if (running || closing || scene.needsRedraw) scene.draw(chase);
     lastTime = time;
   }
   requestAnimationFrame(frame);

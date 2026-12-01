@@ -25,7 +25,7 @@ const TOWN_ACCESS = LONG_ROUTE ? [
   { a: 20.65, b: 22.4, eave: 1.85, pitch: 0, kind: "deck" },
 ];
 const TOWN_WALLS = (LONG_ROUTE ? [
-  {a:26.1,b:27.0,rise:.76},{a:88.3,b:89.1,rise:.80},{a:155.1,b:155.9,rise:.84}
+  {a:88.3,b:89.1,rise:.80}
 ] : [
   { a: 13.28, b: 14.03, rise: .82 },
   { a: 21.13, b: 21.94, rise: .80 },

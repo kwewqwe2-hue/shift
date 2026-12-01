@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "shift_library_init"
+compatibility_minimum = "4.3"
+reloadable = false
+
+[libraries]
+windows.x86_64 = "res://addons/match_rules/bin/match_rules.windows.x86_64.dll"
+

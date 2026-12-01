@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#192e29">
+  <meta name="theme-color" content="#242424">
   <title>100% Chance of Robbery</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="course.js"></script>
@@ -14,18 +14,18 @@
   <script defer src="chase.js"></script>
   <script defer src="chase-camera.js"></script>
   <script defer src="weather-course.js"></script>
-  <script defer src="scene.js"></script>
-  <script defer src="orchard-view.js"></script>
-  <script defer src="coast-view.js"></script>
-  <script defer src="district-view.js"></script>
-  <script defer src="oldtown-view.js"></script>
   <script defer src="opening.js"></script>
+  <script defer src="art/atlas.js"></script>
+  <script defer src="art-frame.js"></script>
+  <script defer src="art-canvas.js"></script>
+  <script defer src="audio/bank.js"></script>
+  <script defer src="race-audio.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body data-screen="title">
   <main class="game" aria-label="100% Chance of Robbery">
     <section id="stage" class="stage" aria-label="Chase course">
-      <canvas id="scene" tabindex="-1" aria-label="The chase. Press Space to jump, hold Shift to rewind the weather, and click or tap to throw.">This game requires a browser with Canvas support.</canvas>
+      <canvas id="scene" tabindex="-1" aria-label="The chase. Space to jump, hold Ctrl to crouch, hold Shift to rewind the weather, and click or tap to use the held item.">This game requires a browser with Canvas support.</canvas>
       <div class="opening-title" id="opening-title">
         <h1 lang="en"><span><em>100%</em> Chance</span> <span>of Robbery</span></h1>
         <button type="button" id="title-start">Press any key to start</button>
@@ -34,12 +34,13 @@
         <div class="actions" role="group" aria-label="Chase controls" hidden>
           <button type="button" id="jump" class="key-action" aria-label="Jump (Space)" disabled><kbd>Space</kbd><span>Jump</span></button>
           <button type="button" id="rewind" class="key-action" aria-label="Hold Shift to rewind the weather" aria-pressed="false" disabled><kbd>Shift</kbd><span>Rewind</span></button>
-          <span class="throw-hint"><kbd><span class="mouse-label" aria-label="Left mouse button">LMB</span><span class="touch-label">Tap</span></kbd><button type="button" id="held-item" aria-label="Held item">Pebbles ×2</button><span id="throw-state" role="status"></span></span>
+          <button type="button" id="crouch" class="key-action" aria-label="Hold Ctrl to crouch" aria-pressed="false" disabled><kbd id="crouch-key">Ctrl</kbd><span>Crouch</span></button>
+          <span class="throw-hint"><kbd><span class="mouse-label" aria-label="Left mouse button">LMB</span><span class="touch-label">Tap</span></kbd><i id="item-art" aria-hidden="true"></i><button type="button" id="held-item" aria-label="Held item">Pebbles ×2</button><span id="throw-state" role="status"></span></span>
         </div>
         <div class="weather-clock" id="weather-clock" role="group" aria-label="Weather and time left">
           <div class="dial" aria-hidden="true"><i class="dial-hand"></i><i class="time-hand"></i><b class="hub"></b></div>
           <div class="clock-info">
-            <div class="weather-line"><ol class="forecast" aria-label="Current weather"><li data-phase="clear" aria-current="step">Clear</li><li data-phase="rain">Rain</li><li data-phase="storm">Storm</li><li data-phase="wind">Gale</li><li data-phase="after">After rain</li></ol><span id="weather-second" aria-label="Weather time in seconds"></span></div>
+            <div class="weather-line"><i id="weather-art" aria-hidden="true"></i><ol class="forecast" aria-label="Current weather"><li data-phase="clear" aria-current="step">Clear</li><li data-phase="rain">Rain</li><li data-phase="storm">Storm</li><li data-phase="wind">Gale</li><li data-phase="after">After rain</li></ol><span id="weather-second" aria-label="Weather time in seconds"></span></div>
             <strong id="round-time" role="timer" aria-label="Race time left">4:00</strong>
           </div>
         </div>
@@ -51,6 +52,8 @@
         <button type="button" id="start">Try again</button>
       </div>
       <p class="notice" id="notice" role="status" hidden></p>
+      <canvas id="art-overlay" aria-hidden="true"></canvas>
+      <p id="asset-error" role="alert" hidden></p>
     </section>
   </main>
 </body>

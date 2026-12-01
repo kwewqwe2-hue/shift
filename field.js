@@ -143,6 +143,13 @@ class SeaWaves {
     const crest = this.at(runner);
     const opposed = crest && crest.direction < 0 && crest.wave.id !== runner.clearedWave &&
       runner.height < .08 && runner.verticalSpeed <= 0;
-    return (runner.surfUntil > now ? 1.35 : 1) * (opposed ? .66 : 1);
+    const swimming=isSwimming(runner);
+    let push=1;
+    if(LONG_ROUTE && crest?.direction>0 && (swimming||runner.boat)){
+      const edge=Math.abs(trackPosition(runner.distance)-crest.x)/crest.wave.width;
+      push+=.30*smoothProgress(1-Math.min(1,edge));
+    }
+    const jumpingBoost=runner.surfUntil>now && (!LONG_ROUTE||!swimming||crest?.direction>0);
+    return Math.max(push,jumpingBoost?1.35:1)*(opposed ? .66 : 1);
   }
 }

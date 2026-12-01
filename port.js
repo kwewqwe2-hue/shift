@@ -1,7 +1,8 @@
 "use strict";
 
-const SLING_INTERVAL = 6;
+const SLING_INTERVAL = typeof LONG_ROUTE!=="undefined" && LONG_ROUTE ? 9 : 6;
 const SLING_WARNING = 0.95;
+const PLAYER_SLING_COOLDOWN = 4;
 const MERCHANT_STUN = 5;
 const FLASH_ROUNDS = 2;
 
@@ -45,8 +46,12 @@ function aimVector(dx, dz) {
   return length < .001 ? { x: 1, z: 0 } : { x: dx / length, z: dz / length };
 }
 
-function newPellet(kind, owner, direction) {
-  const origin = shotOrigin(owner, Math.sign(direction.x) || 1);
+// Release-frame nock (47,16) relative to the foot pivot (29,36).
+function playerSlingOrigin(r) {
+  return {x:r.distance+18*.078,z:supportElevation(r)+r.height+20*.078*visibleBodyHeight(r)/1.9};
+}
+
+function newPellet(kind, owner, direction,origin=shotOrigin(owner,Math.sign(direction.x)||1)) {
   return { kind, owner, x: origin.x, z: origin.z, previousX: origin.x, previousZ: origin.z, direction, age: 0, drop: 0 };
 }
 
@@ -96,6 +101,8 @@ class CargoPort {
     this.merchant = { position: COURSE.yard + (LONG_ROUTE?205:42.2), stunnedUntil: 0, hasGun: true, forecasted: false };
     this.slingPosition = COURSE.farPier + .45;
     this.slingTaken = false;
+    this.playerSlingAim=null;
+    this.playerSlingReadyAt=0;
     this.attacks = { sling: { next: Infinity, aim: null }, gun: { next: Infinity, aim: null } };
     this.shots = [];
   }
@@ -147,9 +154,11 @@ class CargoPort {
     if (box.breakable === false) { box.bouncedAt = now; return; }
     box.brokenAt = now;
     box.lootZ=box.base;
-    const roll = this.onEnvironmentClock ? (box.lootRoll ??= this.random()) : this.random();
-    box.loot = roll < .35 ? "shield" : roll < .70 ? "boost" : null;
-    if (this.onEnvironmentClock && box.kind==="suspended") box.loot="boost";
+    if(this.onEnvironmentClock && box.kind==="suspended")box.loot="sling";
+    else {
+      const roll=this.onEnvironmentClock?(box.lootRoll??=this.random()):this.random();
+      box.loot=roll<.35?"shield":roll<.70?"boost":null;
+    }
     if (this.onEnvironmentClock) box.brokenOnClock = this.clock;
   }
 
@@ -160,10 +169,8 @@ class CargoPort {
     return this.crates.some(box => {
       if (!box.visible || box.brokenAt !== null || box.breakable === false) return false;
       const ahead = nearestOnTrack(box.position, runner.distance) - runner.distance;
-      const rise = box.base + box.height - supportElevation(runner);
-      const available = JUMP_SPEED * JUMP_SPEED - 2 * GRAVITY * rise;
-      if (available <= 0 || ahead <= 0) return false;
-      const descent = (JUMP_SPEED + Math.sqrt(available)) / GRAVITY;
+      const descent=jumpDescent(runner,box.base+box.height);
+      if(descent===null||ahead<=0)return false;
       return Math.abs(ahead - pace * descent) < .39;
     });
   }
@@ -191,11 +198,14 @@ class CargoPort {
           }
         }
       }
-      if (!box.loot || box.taken || box.lootZ>landElevation(box.position)+.04) continue;
-      const taker = firstCollector(game, oldP, oldQ, box.position + .38, r => box.loot !== "shield" || !r.shield);
+      const pickupX=box.lootX??box.position+.38;
+      if (!box.loot || box.taken || box.lootReady===false || box.lootZ>landElevation(pickupX)+.04) continue;
+      const taker=firstCollector(game,oldP,oldQ,pickupX,r=>box.loot==="sling"?
+        r===game.player&&!r.hasSling:box.loot!=="shield"||!r.shield);
       if (!taker) continue;
       box.taken = true;
-      if (box.loot === "shield") taker.shield = true;
+      if(box.loot==="sling"){taker.hasSling=true;game.heldItem="sling";}
+      else if (box.loot === "shield") taker.shield = true;
       else {
         taker.boostUntil = now + FRUIT_BOOST_TIME;
         taker.boostSource = "supply";
@@ -227,6 +237,24 @@ class CargoPort {
     game.chooseAvailableItem();
   }
 
+  aimPlayerSling(game,x,z) {
+    if(!game.player.hasSling||this.playerSlingAim||game.elapsed<this.playerSlingReadyAt)return false;
+    const origin=playerSlingOrigin(game.player);
+    this.playerSlingAim={direction:aimVector(x-origin.x,z-origin.z),started:game.elapsed,fireAt:game.elapsed+SLING_WARNING};
+    return true;
+  }
+
+  releasePlayerSling(game) {
+    const aim=this.playerSlingAim;
+    if(!aim)return;
+    if(game.heldItem!=="sling"||runnerLocked(game.player,game.elapsed)){this.playerSlingAim=null;return;}
+    if(game.elapsed+1e-8<aim.fireAt)return;
+    this.shots.push(newPellet("sling",game.player,aim.direction,playerSlingOrigin(game.player)));
+    game.lastUseKind="sling";game.lastThrowAt=game.elapsed;
+    this.playerSlingReadyAt=game.elapsed+PLAYER_SLING_COOLDOWN;
+    this.playerSlingAim=null;
+  }
+
   planAttack(game, kind) {
     const r = game.target, now = game.elapsed, timer = this.attacks[kind];
     const warning = kind === "sling" ? SLING_WARNING : .70;
@@ -253,14 +281,16 @@ class CargoPort {
     this.shots.push(newPellet(kind, r, timer.aim));
     if (kind === "gun") r.gunAmmo--;
     r.firedAt = now;
+    r.firedWeapon=kind;
     timer.aim = null;
     timer.next = now + (kind === "sling" ? SLING_INTERVAL : 2.7);
   }
 
-  warningPath(game, kind) {
-    const aim = this.attacks[kind].aim;
+  warningPath(game, kind,owner=game.target) {
+    const aim=owner===game.player?this.playerSlingAim?.direction:this.attacks[kind].aim;
     if (!aim) return [];
-    const shot = newPellet(kind, game.target, aim), points = [[shot.x, shot.z]];
+    const origin=owner===game.player?playerSlingOrigin(owner):undefined;
+    const shot=newPellet(kind,owner,aim,origin),points=[[shot.x,shot.z]];
     for (let i = 0; i < 66; i++) {
       movePellet(shot, game.weatherPhase, 1 / 30);
       const crate = this.crateContact(shot.previousX, shot.previousZ, shot.x, shot.z);
@@ -295,6 +325,7 @@ class CargoPort {
         return false;
       }
       if (hit !== Infinity) {
+        if(shot.owner===game.player && other===game.target)game.audioMarks.hit++;
         stunRunner(other, game.elapsed, shot.kind === "sling" ? 2 : 3, shot.kind);
         return false;
       }
