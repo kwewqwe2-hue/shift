@@ -38,14 +38,22 @@ function raceCamera(game, width, height) {
     // read. The same live cutaway accompanies this one look on both sizes.
     const w=mobile?Math.min(160,width*.46):Math.min(222,width*.24);
     const h=Math.min(mobile?101:124,height*.36);
-    inset={x:12,y:12,width:w,height:h,scale:w/2.9,alpha:look};
+    const hudBottom=game.course.hudBottom??(mobile?111:80);
+    inset={x:12,y:Math.min(hudBottom+8,height-h-4),width:w,height:h,scale:w/2.9,alpha:look};
   }
-  return {width,height,left,right,scale:width/(right-left),ground:height*(mobile?.73:.765),elevation,inset};
+  return {width,height,left,right,scale:width/(right-left),ground:height*(mobile?.73:.765),elevation,inset,flagPixels:game.course?.flagPixels};
 }
 
 function framePoint(frame, distance, z) {
   const x=nearestOnTrack(distance,(frame.left+frame.right)/2);
   return {x:(x-frame.left)*frame.scale,y:frame.ground-(z-frame.elevation)*frame.scale};
+}
+
+// Unwrapped race coordinates, just like the renderer's toX(runner.distance).
+// Allow for the trailing foot, swinging bag and a fully prone runner.
+const RIVAL_REAR_EXTENT = 2.2;
+function rivalBeyondRight(frame,runner) {
+  return runner.distance - RIVAL_REAR_EXTENT - frame.right;
 }
 
 // Require the whole meaningful object, including its upper and lower edges.
@@ -57,12 +65,13 @@ function frameContains(frame, x, low, high, leftExtent, rightExtent, margin=1) {
     top.y>edge && bottom.y<frame.height-edge;
 }
 
-function shopFlagWidth(scale) { return Math.max(1.40,52/scale); }
+const SHOP_FLAG_LABEL="Armory";
+function shopFlagWidth(scale,pixels=52) { return Math.max(1.40,pixels/scale); }
 const SHOP_POLE_OFFSET=.73, SHOP_FLAG_TOP=4.15;
 function shopOnScreen(frame,merchant) {
   const floor=landElevation(merchant.position);
   return frameContains(frame,merchant.position,floor,floor+SHOP_FLAG_TOP+.10,1.48,
-    SHOP_POLE_OFFSET+shopFlagWidth(frame.scale));
+    SHOP_POLE_OFFSET+shopFlagWidth(frame.scale,frame.flagPixels));
 }
 
 function cargoOnScreen(frame,box,hoist) {

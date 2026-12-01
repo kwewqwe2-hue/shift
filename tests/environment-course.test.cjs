@@ -37,10 +37,129 @@ test("the long lap and two independent hands support multiple cycles and reverse
       assert.equal(sky.phaseAt(base+offset),phase);
   }
   sample(g,106.15);const x=g.player.distance, time=g.timeLeft;
-  advance(g,.1,true);near(g.environmentTime,105.85);assert.equal(g.weatherPhase,"after");
-  advance(g,.2);near(g.environmentTime,106.05);assert.equal(g.weatherPhase,"clear");
-  near(time-g.timeLeft,.3);assert.ok(g.player.distance>x);
+  advance(g,.1,true);near(g.environmentTime,105.65);assert.equal(g.weatherPhase,"after");
+  advance(g,.4);near(g.environmentTime,106.05);assert.equal(g.weatherPhase,"clear");
+  near(time-g.timeLeft,.5);assert.ok(g.player.distance>x);
   sample(g,.15);advance(g,.5,true);assert.equal(g.environmentTime,0);
+});
+
+test("both formal page URLs select the long loop while the standalone classic model stays available",()=>{
+  const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+  const root=path.join(__dirname,".."),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+  const source=fs.readFileSync(path.join(root,"course.js"),"utf8");
+  const layout=html.match(/<html\b[^>]*\bdata-chase="([^"]+)"/)[1];
+  assert.match(html,/<html\b[^>]*\blang="en"/);
+  for(const search of ["","?version=original"]){
+    const context={document:{documentElement:{dataset:{chase:layout}}},location:{search},URLSearchParams};
+    assert.equal(vm.runInNewContext(source+"\nTRACK_LENGTH",context),560);
+  }
+  assert.equal(require("./simulation.cjs").TRACK_LENGTH,208);
+});
+
+test("a real wall stop sends the thief fully beyond each main camera; vaulting brings back a moving target",()=>{
+  const {wallReplay}=require("../level-study/obstacle-replay.cjs");
+  for(const size of [[982,551],[350,780],[844,390]]){
+    const {events}=wallReplay(size);
+    assert.deepEqual(events.map(e=>e.event),["wall","running in frame","fully outside","waiting","still waiting","resumed","back in frame","running after re-entry"]);
+    const [wall,visible,off,park,still,wake,back,later]=events;
+    assert.equal(visible.route,"roof");assert.ok(visible.rival<visible.right && visible.speed>2);
+    assert.ok(off.rearClearance>=0 && off.speed>0);assert.ok(park.rearClearance>=.84);
+    near(park.rival,still.rival);near(park.player,wall.player);assert.equal(still.speed,0);
+    assert.ok(wake.rearClearance>0 && wake.speed>0 && wake.player>still.player);
+    assert.ok(back.speed>0 && later.speed>0 && later.rival>back.rival);
+  }
+});
+
+test("a resized camera wakes an offscreen rival across the lap seam, with stun and the player's rewind still effective",()=>{
+  const g=race(),p=g.player,n=g.target;
+  g.course.setViewport(350,780);
+  p.distance=TRACK_LENGTH-.7;p.blockedBy=g.orchard.trees[0];n.distance=p.distance+35;
+  n.distance=g.course.frame(g).right+long.RIVAL_REAR_EXTENT+4;
+  n.obstacleEscape="waiting";
+  const previous=n.distance;
+  n.advance(g,0,g.wetness,step);
+  near(n.distance,previous);assert.equal(n.obstacleEscape,"waiting");
+  g.course.setViewport(2600,440);assert.ok(g.course.frame(g).right>n.distance);
+  n.stunUntil=g.elapsed+2;n.advance(g,0,g.wetness,step);
+  near(n.distance,previous);assert.equal(n.obstacleEscape,"leaving");
+  g.elapsed+=2.1;n.advance(g,0,g.wetness,step);assert.ok(n.distance>previous);
+  sample(g,10);const x=n.distance;g.step(step,true);assert.ok(n.distance>=x);near(g.environmentTime,10-5*step);
+});
+
+test("the fallen starting tree stops the player while the thief parks on the next lap and waits through rewind",()=>{
+  const g=race(),p=g.player,n=g.target,tree=g.orchard.trees.find(t=>t.landmark);
+  g.course.setViewport(350,780);
+  tree.condition="fallen";p.distance=tree.position+long.LOG_LEFT-.15;n.distance=p.distance+9.8;
+  sample(g,8);until(g,()=>n.obstacleEscape==="waiting",8);
+  assert.equal(p.blockedBy,tree);assert.ok(p.distance<TRACK_LENGTH&&n.distance>TRACK_LENGTH);
+  const parked=n.distance,at=g.environmentTime;
+  advance(g,.5,true);near(n.distance,parked);near(g.environmentTime,at-2.5);
+  g.jump();until(g,()=>g.laps===1&&n.obstacleEscape==="rejoining",3);
+  assert.ok(n.distance>parked&&n.travelSpeed>0);
+});
+
+test("the robbery changes bag carrier in the bush and ends at both runners' real positions and speeds",()=>{
+  const scene=new long.RobberyOpening(),g=race();
+  scene.advance(3.3);const initial=scene.pose();
+  assert.ok(initial.p.bag&&!initial.q.visible);assert.ok(scene.begin());assert.equal(scene.begin(),false);
+  near(scene.pose().p.x,initial.p.x);
+  scene.advance(2.73);
+  assert.ok(!scene.pose().p.visible&&!scene.pose().q.visible);
+  scene.advance(1.45);assert.ok(scene.pose().q.visible&&scene.pose().q.bag);
+  scene.advance(1.1);assert.ok(!scene.pose().p.visible&&scene.pose().q.x>-3);
+  scene.advance(.5);assert.ok(scene.pose().p.visible&&!scene.pose().p.bag);
+  scene.advance(long.OPENING_END-scene.time-.0001);const before=scene.pose();
+  assert.ok(scene.advance(.0001));const end=scene.pose();
+  near(end.p.x,0);near(end.q.x,9.8);
+  near((end.p.x-before.p.x)/.0001,6.35,.002);near((end.q.x-before.q.x)/.0001,6.2,.002);
+  const tree=long.nearestOnTrack(g.orchard.trees.find(t=>t.landmark).position,0);
+  near(tree,-.35);assert.ok(initial.p.x<tree && before.p.x>tree && end.p.x>tree);
+  const audio=new long.OpeningSound();
+  audio.ctx={state:"running",createOscillator(){throw Error("Audio device disconnected");}};
+  assert.doesNotThrow(()=>audio.play(null,1.7,1.8));assert.equal(audio.ctx,null);
+  for(const [w,h] of [[1178,518],[348,518]]){
+    const raceFrame=long.raceCamera(g,w,h),handoff=long.openingCamera(raceFrame,end);
+    near(handoff.left,raceFrame.left);near(handoff.scale,raceFrame.scale);near(handoff.ground,raceFrame.ground);
+  }
+});
+
+test("title humming repeats with the mouth and notes; a late audio unlock joins only the current syllable",()=>{
+  const scene=new long.RobberyOpening(),audio=new long.OpeningSound(),sounds=[];
+  audio.ctx={state:"running"};
+  audio.tone=(_ctx,pitch,end,length,kind)=>sounds.push({pitch,end,length,kind});
+  for(let frame=0;frame<2.65*2*120;frame++){
+    scene.advance(step);
+    const {p,hum}=scene.pose();
+    assert.equal(p.mouth,hum?.strength??0);
+    audio.play(hum,0,0);
+  }
+  assert.deepEqual(sounds.map(s=>s.end),[349,392,349,440,349,392,349,440]);
+  assert.ok(sounds.every(s=>s.kind==="hum"));
+  audio.silence();assert.ok(scene.begin());
+  audio.ctx.state="suspended";scene.advance(.48);audio.play(scene.pose().hum,0,.48);
+  assert.equal(sounds.length,8);
+  audio.ctx.state="running";scene.advance(.02);audio.play(scene.pose().hum,.48,.50);
+  assert.equal(sounds.length,9);assert.equal(sounds.at(-1).end,392);near(sounds.at(-1).length,.07);
+  audio.play(scene.pose().hum,.50,.50);assert.equal(sounds.length,9);
+  scene.advance(1.26);assert.equal(scene.pose().hum,null);
+  audio.play(null,1.70,1.76);assert.equal(sounds.at(-1).kind,"sawtooth");
+});
+
+test("both actors receive the same small jump increase on land, in town and water; the original retains its impulses",()=>{
+  for(const modern of [false,true]){
+    const m=modern?long:require("./simulation.cjs");
+    const g=newRun(2,modern?new WeatherCourse():null);
+    for(const r of [g.player,g.target]){
+      for(const [x,base] of [[12,5.35],[m.COURSE.road-.6,6.35],[m.COURSE.sea+20,5.35*.84]]){
+        r.distance=x;r.height=0;r.verticalSpeed=0;r.platform=null;
+        g.jumpRunner(r);const actual=r.verticalSpeed;
+        near(actual,base*(modern?1.015:1));
+        let peak=0,ticks=0;
+        do{g.harbour.move(r,0,step);peak=Math.max(peak,r.height);ticks++;}while(r.height>0&&ticks<200);
+        near(peak,actual*actual/(2*12.8),.0002);near(ticks*step,actual*2/12.8,step);
+      }
+    }
+  }
 });
 
 test("the actual first crossing sees an empty hole, filling water, watching ears, a climbing hare and a visible adult",()=>{
@@ -219,7 +338,7 @@ test("a late entrance, leaving the viewport or pressing rewind during warning ca
 
 test("a continuous second crossing lets a moving racer see the gust detach and land cargo on both viewports",()=>{
   for(const w of [348,1178]){
-    const r=runRoute({viewport:[w,518],boat:[false,true],holds:[{at:560,seconds:24}],finish:885});
+    const r=runRoute({viewport:[w,518],boat:[false,true],holds:[{at:546,seconds:15}],finish:885});
     const off=r.cargoWindows[1],on=r.cargoWindows[2],out=r.cargoWindows[3];
     assert.ok(off.env<72&&r.events.filter(e=>e.type==="detach").length===1);
     const release=r.events.find(e=>e.type==="detach"),land=r.events.find(e=>e.type==="land");
@@ -238,7 +357,7 @@ test("ordinary upper and lower streets are traversable and the naturally timed m
 
 test("replaying an already discharged storm on lap two enables lower-street pickup and an actual same-layer capture",()=>{
   for(const w of [348,1178]){
-    const a=runRoute({seed:3,viewport:[w,518],drain:true,holds:[{at:1000,seconds:3.2}],shoot:true});
+    const a=runRoute({seed:3,viewport:[w,518],drain:true,holds:[{at:1000,seconds:2.15}],shoot:true});
     const gun=a.events.find(e=>e.type==="gun"),rod=a.events.filter(e=>e.type==="rod-rod");
     assert.equal(gun?.lap,2);assert.ok(a.events.some(e=>e.type==="fire"));assert.ok(a.stuns.some(s=>s.cause==="gun"));
     assert.equal(rod.length,2);near(rod[1].t-rod[0].t,2,.01);

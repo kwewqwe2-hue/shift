@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN" data-chase="long">
+<html lang="en" data-chase="long">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eceee5">
-  <title>逆雨 · 2D 追逐游戏</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#192e29">
+  <title>100% Chance of Robbery</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="course.js"></script>
   <script defer src="oldtown.js"></script>
@@ -19,51 +19,39 @@
   <script defer src="coast-view.js"></script>
   <script defer src="district-view.js"></script>
   <script defer src="oldtown-view.js"></script>
+  <script defer src="opening.js"></script>
   <script defer src="game.js"></script>
 </head>
-<body>
-  <main class="game" aria-labelledby="title">
-    <header class="topbar">
-      <div class="wordmark">
-        <span class="rain-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <h1 id="title">逆雨</h1>
+<body data-screen="title">
+  <main class="game" aria-label="100% Chance of Robbery">
+    <section id="stage" class="stage" aria-label="Chase course">
+      <canvas id="scene" tabindex="-1" aria-label="The chase. Press Space to jump, hold Shift to rewind the weather, and click or tap to throw.">This game requires a browser with Canvas support.</canvas>
+      <div class="opening-title" id="opening-title">
+        <h1 lang="en"><span><em>100%</em> Chance</span> <span>of Robbery</span></h1>
+        <button type="button" id="title-start">Press any key to start</button>
       </div>
-      <div class="weather-clock" id="weather-clock" role="group" aria-label="双针时钟。绿长针指天气，橙短针指本轮剩余秒数。" title="绿长针指天气，橙短针指剩余秒数">
-        <div class="dial" aria-hidden="true"><span class="dial-n n0">0</span><span class="dial-n n15">15</span><span class="dial-n n30">30</span><span class="dial-n n45">45</span><i class="dial-hand"></i><i class="time-hand"></i><span class="dial-sign">↶</span></div>
-        <div class="clock-info">
-          <div class="clock-line"><span class="hand-key weather-key">天气</span><span class="hand-key time-key">剩余</span><strong id="round-time" role="timer" aria-label="本轮剩余时间">1:00</strong></div>
-          <ol class="forecast" aria-label="天气变化顺序">
-            <li data-phase="clear" aria-current="step">晴</li><li data-phase="rain">中雨</li><li data-phase="wind">大风</li><li data-phase="storm" title="大雨伴雷电">雷暴</li><li data-phase="after">雨后</li>
-          </ol>
+      <header class="race-hud" id="race-hud" hidden>
+        <div class="actions" role="group" aria-label="Chase controls" hidden>
+          <button type="button" id="jump" class="key-action" aria-label="Jump (Space)" disabled><kbd>Space</kbd><span>Jump</span></button>
+          <button type="button" id="rewind" class="key-action" aria-label="Hold Shift to rewind the weather" aria-pressed="false" disabled><kbd>Shift</kbd><span>Rewind</span></button>
+          <span class="throw-hint"><kbd><span class="mouse-label" aria-label="Left mouse button">LMB</span><span class="touch-label">Tap</span></kbd><button type="button" id="held-item" aria-label="Held item">Pebbles ×2</button><span id="throw-state" role="status"></span></span>
         </div>
-      </div>
-      <div class="position-readout"><span class="distance">相距 <b id="gap">9.8</b> 米</span><small id="port-route" hidden></small></div>
-    </header>
-
-    <section class="stage" aria-label="追逐场地">
-      <canvas id="scene" tabindex="-1" aria-label="侧视环路追逐。空格乘浪、翻墙或跳上屋顶，Shift 倒流天气。左键使用手中道具。大风会吹落果实、吹出暗箱并减慢跑者。红色感叹号预警落雷，红线提示弹道。">请使用支持 Canvas 的浏览器。</canvas>
-      <div class="panel" id="panel">
-        <h2 id="panel-title">追上前面的人。</h2>
-        <p id="panel-copy">天气会自行变化。按住 Shift 倒退环境，空格跳跃，左键投掷手中物品。</p>
-        <button type="button" id="start">开始追逐 <span aria-hidden="true">→</span></button>
-        <a id="switch-course" href="?version=original">对照试玩原版</a>
+        <div class="weather-clock" id="weather-clock" role="group" aria-label="Weather and time left">
+          <div class="dial" aria-hidden="true"><i class="dial-hand"></i><i class="time-hand"></i><b class="hub"></b></div>
+          <div class="clock-info">
+            <div class="weather-line"><ol class="forecast" aria-label="Current weather"><li data-phase="clear" aria-current="step">Clear</li><li data-phase="rain">Rain</li><li data-phase="storm">Storm</li><li data-phase="wind">Gale</li><li data-phase="after">After rain</li></ol><span id="weather-second" aria-label="Weather time in seconds"></span></div>
+            <strong id="round-time" role="timer" aria-label="Race time left">4:00</strong>
+          </div>
+        </div>
+        <div class="position-readout"><span>Gap</span> <b id="gap">9.8</b> <span>m</span><small id="port-route" hidden></small></div>
+        <div class="race-feedback"><span id="guard-charge" hidden>Shield ×1</span><div class="surface" id="surface" role="status" hidden><span id="surface-label"></span><span class="meter"><i id="wet-fill"></i></span><span id="wet-value"></span></div></div>
+      </header>
+      <div class="panel" id="panel" hidden>
+        <h2 id="panel-title"></h2>
+        <button type="button" id="start">Try again</button>
       </div>
       <p class="notice" id="notice" role="status" hidden></p>
     </section>
-
-    <footer class="controls">
-      <div class="actions" aria-label="操作">
-        <button type="button" id="jump" class="key-action" aria-label="空格，跳跃" disabled><kbd>空格</kbd><span>跳跃</span></button>
-        <button type="button" id="rewind" class="key-action" aria-label="按住 Shift，回溯环境" aria-pressed="false" disabled><kbd>Shift</kbd><span>按住回溯</span></button>
-        <span class="throw-hint"><kbd><span class="mouse-label">左键</span><span class="touch-label">点按</span></kbd><button type="button" id="held-item" title="点击切换手中的道具">石头</button><span id="throw-state">每 2 秒</span></span>
-        <span id="guard-charge" hidden>防晕盾 ×1</span>
-      </div>
-      <div class="surface" id="surface" role="group">
-        <span id="surface-label">路面湿度</span>
-        <span class="meter" aria-hidden="true"><i id="wet-fill"></i></span>
-        <span id="wet-value">0%</span>
-      </div>
-    </footer>
   </main>
 </body>
 </html>

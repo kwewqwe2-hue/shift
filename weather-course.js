@@ -35,7 +35,7 @@ class CargoExposure {
 class WeatherCourse {
   constructor() {
     this.duration=240;
-    this.rewindRate=3;
+    this.rewindRate=5;
     this.sky=LONG_SKY;
     this.hareHome=66;
     this.pebbleBank=172;
@@ -271,6 +271,6 @@ class WeatherCourse {
       this.mudHintAt=game.elapsed;
   }
   hint(game) {
-    return game.phase==="running"&&game.elapsed-this.mudHintAt<2.0?"脚下积水。按住 Shift 可以退水。":"";
+    return game.phase==="running"&&game.elapsed-this.mudHintAt<2.0?"Flooded ground. Hold Shift to drain it.":"";
   }
 }

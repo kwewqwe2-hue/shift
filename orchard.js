@@ -58,7 +58,7 @@ class TrackEnvironment {
   constructor(random) {
     this.random = random;
     this.distantTreeWarned = false;
-    this.trees = [createTree(1.35,.44,.73,true), createTree(LONG_ROUTE?33:18.5,.30,.64,false),
+    this.trees = [createTree(LONG_ROUTE?TRACK_LENGTH-.35:1.35,.44,.73,true), createTree(LONG_ROUTE?33:18.5,.30,.64,false),
       createTree(LONG_ROUTE?85:35.6,.58,.62,false), createTree(LONG_ROUTE?108:52.2,.67,.69,false)];
     // Forecast slots live on the weather clock. A location is chosen once,
     // when its warning first appears, and stays fixed as the camera moves.

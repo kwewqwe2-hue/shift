@@ -84,6 +84,7 @@ class Rival {
     this.surfed = new Set();
     this.foundSlingAt = this.firedAt = -Infinity;
     this.nextCrateAt = 0;
+    this.obstacleEscape = null;
   }
 
   get hitHeight() { return 1.9 - this.crouch * 0.95; }
@@ -158,7 +159,28 @@ class Rival {
     }
   }
 
+  updateObstacleEscape(game, playerSpeed) {
+    const p=game.player, advancing=playerSpeed>.01;
+    const stoppedAtObstacle=!advancing && (p.streetBlock || p.blockedBy) && p.height===0 && p.verticalSpeed===0;
+    if(!this.obstacleEscape){
+      if(!stoppedAtObstacle)return;
+      this.obstacleEscape="leaving";
+    }
+    if(this.obstacleEscape==="rejoining" && !advancing)this.obstacleEscape="leaving";
+    if(this.obstacleEscape==="leaving" && advancing)this.obstacleEscape="rejoining";
+    if(this.obstacleEscape==="rejoining")return;
+    const beyond=rivalBeyondRight(game.course.frame(game),this);
+    // Leave a little room between parking and waking, even on a moving or resized camera.
+    if(this.obstacleEscape==="leaving" && beyond>=.85)this.obstacleEscape="waiting";
+    else if(this.obstacleEscape==="waiting" && beyond<=.30)this.obstacleEscape=advancing?"rejoining":"leaving";
+  }
+
   advance(game, playerSpeed, wetness, dt) {
+    if(game.course)this.updateObstacleEscape(game,playerSpeed);
+    if(this.obstacleEscape==="waiting"){
+      game.harbour.move(this,0,dt);
+      return;
+    }
     const pace = Math.max(4.5, RIVAL_PACE - Math.max(0, game.gap - 12) * 0.35);
     const multiplier = game.surfacePace(this, wetness);
     this.chooseAction(game, playerSpeed, pace * multiplier, wetness);
@@ -167,10 +189,17 @@ class Rival {
     const slow = game.elapsed < game.slowUntil ? STONE_SLOW_FACTOR : 1;
     const speed = (pace + burst - this.crouch * 0.82) * multiplier * game.waves.pace(this, game.elapsed)
       * slow * runnerSpeedFactor(this, game.elapsed, dt);
-    // Ease up once safely ahead, even when the pursuer has stopped at a log.
+    // Ordinary race pacing keeps the established routes and item timings.
+    // Only a physical obstruction starts the camera-based escape above.
     const atSea = terrainAt(this.distance) === "sea" || terrainAt(game.player.distance) === "sea";
-    const paceInView = Math.max(0, playerSpeed + (atSea ? 42 : 16) - game.gap);
-    game.harbour.move(this, Math.min(speed, paceInView), dt);
+    const normalPace = Math.max(0, playerSpeed + (atSea ? 42 : 16) - game.gap);
+    let travel=Math.min(speed,normalPace);
+    if(this.obstacleEscape==="leaving")travel=speed;
+    if(this.obstacleEscape==="rejoining"){
+      travel=Math.min(speed,Math.max(normalPace,playerSpeed*.82));
+      if(speed>0 && normalPace>=speed)this.obstacleEscape=null;
+    }
+    game.harbour.move(this,travel,dt);
   }
 
   stumble() {

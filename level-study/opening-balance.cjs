@@ -136,8 +136,8 @@ if(require.main===module){
   else{
     const samples=Number(process.argv[2])||64;
     for(const [name,opts] of Object.entries({boat:{},swim:{boat:false},roof:{roof:true,finish:560},
-      drain:{drain:true,finish:560},market:{drain:true,holds:[{at:1000,seconds:3.2}],shoot:true},
-      hoist:{boat:[false,true],holds:[{at:560,seconds:24}],finish:885}})){
+      drain:{drain:true,finish:560},market:{drain:true,holds:[{at:1000,seconds:2.15}],shoot:true},
+      hoist:{boat:[false,true],holds:[{at:546,seconds:15}],finish:885}})){
       console.log(name,JSON.stringify(summary(runRoute(opts))));
     }
     console.log("openingThrows",JSON.stringify({original:openingThrows(samples,true),long:openingThrows(samples,false)}));

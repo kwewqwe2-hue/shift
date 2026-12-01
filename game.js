@@ -1,7 +1,6 @@
 "use strict";
 
-const classicCourse = !LONG_ROUTE;
-const chase = new Chase(Math.random, classicCourse ? null : new WeatherCourse());
+const chase = new Chase(Math.random,new WeatherCourse());
 const canvas = document.getElementById("scene");
 const scene = new ChaseScene(canvas,chase);
 const panel = document.getElementById("panel");
@@ -22,21 +21,35 @@ const wetValue = document.getElementById("wet-value");
 const surface = document.getElementById("surface");
 const surfaceLabel = document.getElementById("surface-label");
 const notice = document.getElementById("notice");
-if (classicCourse) {
-  document.getElementById("panel-copy").textContent="原版 · 你有 60 秒。按住 Shift 倒流天气，左键投石。";
-  const link=document.getElementById("switch-course");link.href=location.pathname;link.textContent="试玩环境新版";
-} else {
-  document.getElementById("panel-title").textContent="穿过果园，追上蓝衣人。";
-  document.getElementById("panel-copy").textContent="你有 "+chase.duration+" 秒。天气自行变化，随身石子可以立即投掷。";
-  for(const tick of weatherClock.querySelectorAll(".dial-n"))tick.textContent="";
-  const clockKey=`绿长针每 ${chase.course.sky.period} 秒走完一轮天气，橙短针显示 ${chase.duration} 秒比赛的剩余时间。`;
-  weatherClock.title=clockKey;
-  weatherClock.setAttribute("aria-label",clockKey);
-  weatherClock.classList.add("cyclic");
-  const legend=weatherClock.querySelector(".forecast");
-  legend.insertBefore(legend.querySelector('[data-phase="storm"]'),legend.querySelector('[data-phase="wind"]'));
-  canvas.setAttribute("aria-label","果园、海面、旧港的环路追逐。天气自然推进。按住 Shift 倒退环境，空格跳跃，左键投掷手中物品。");
+const titleCard=document.getElementById("opening-title");
+const controls=document.querySelector(".actions");
+const raceHud=document.getElementById("race-hud");
+const weatherSecond=document.getElementById("weather-second");
+const opening=new RobberyOpening();
+const openingSound=new OpeningSound();
+let stageMode="title";
+function showScreen(next) {
+  stageMode=next;document.body.dataset.screen=next;
+  titleCard.hidden=next!=="title";
+  panel.hidden=next!=="result";
+  raceHud.hidden=controls.hidden=next!=="running";
+  if(next!=="running"){surface.hidden=true;notice.hidden=true;}
 }
+const clockKey=`The green hand follows the ${chase.course.sky.period}-second weather cycle. The orange hand shows time left in the ${chase.duration}-second race.`;
+weatherClock.title=clockKey;
+weatherClock.setAttribute("aria-label",clockKey);
+weatherClock.classList.add("cyclic");
+const gapPanel=gapOutput.closest(".position-readout");
+// Use measured labels, including long items and live cooldowns, to reserve
+// room beside a centred clock. The burrow cutaway starts below this same HUD.
+function measureHud() {
+  if(raceHud.hidden)return;
+  const room=(raceHud.clientWidth-weatherClock.offsetWidth)/2;
+  raceHud.classList.toggle("side-clock",Math.max(controls.scrollWidth,gapPanel.offsetWidth)+9>room);
+  chase.course.hudBottom=raceHud.getBoundingClientRect().bottom-canvas.getBoundingClientRect().top;
+}
+const hudObserver=new ResizeObserver(measureHud);
+for(const el of [raceHud,controls,weatherClock,gapPanel])hudObserver.observe(el);
 
 const shiftKeys = new Set();
 const shiftPointers = new Set();
@@ -45,6 +58,8 @@ let jumpPointer = null;
 let lastTime = null;
 let accumulator = 0;
 let hudElapsed = 0;
+let blurred=false;
+const openingKeys=new Set();
 const STEP = 1 / 120;
 
 function clearInput() {
@@ -75,6 +90,7 @@ function updateClock() {
   const rainAt = chase.firstRainOnDial;
   const weatherDegrees=chase.course ? 360/chase.course.sky.period : degrees;
   const sky=chase.course?.sky;
+  weatherSecond.textContent=Math.floor(sky?chase.course.localTime(chase.environmentTime):chase.environmentTime)+" s";
   weatherClock.style.setProperty("--angle", (chase.course?chase.course.localTime(chase.environmentTime):chase.environmentTime)*weatherDegrees+"deg");
   weatherClock.style.setProperty("--time-angle", chase.timeLeft * degrees + "deg");
   weatherClock.style.setProperty("--rain-at", (sky?.rain??rainAt)*weatherDegrees+"deg");
@@ -95,18 +111,18 @@ function updateClock() {
 
 function updateThrowHint() {
   const kind=chase.heldItem;
-  heldButton.textContent=kind==="animal"?(chase.course?(chase.player.animals[0]?.species==="hare"?"小兔 ×1":"刺猬 ×1"):"小动物 ×"+chase.player.animals.length):
-    kind==="gun"?"眩晕枪 ×"+chase.player.gunAmmo:kind==="empty"?"空手":chase.course?"石子 ×"+chase.player.pebbles:"石头";
+  heldButton.textContent=kind==="animal"?(chase.course?(chase.player.animals[0]?.species==="hare"?"Hare ×1":"Hedgehog ×1"):"Critters ×"+chase.player.animals.length):
+    kind==="gun"?"Stun gun ×"+chase.player.gunAmmo:kind==="empty"?"Empty":chase.course?"Pebbles ×"+chase.player.pebbles:"Stones";
   const canSwitch=chase.phase==="running" && chase.items().length>1;
   heldButton.disabled=!canSwitch;
-  heldButton.setAttribute("aria-label",heldButton.textContent+(canSwitch?"，点按切换道具":""));
+  heldButton.setAttribute("aria-label",(kind==="empty"?"Hands empty":"Holding "+heldButton.textContent)+(canSwitch?". Select to switch items.":"."));
   const cooldown = chase.throwCooldown;
   const cooling = chase.phase === "running" && cooldown > 0;
   throwState.classList.toggle("cooling", cooling);
   if (chase.phase === "running" && runnerLocked(chase.player, chase.elapsed)) {
-    throwState.textContent = chase.player.stunUntil > chase.elapsed ? "僵直中" : "起身中";
-  } else if (cooling) throwState.textContent = (Math.ceil(cooldown * 10) / 10).toFixed(1) + " 秒";
-  else throwState.textContent = kind==="empty" ? "暂无库存" : chase.phase !== "running" ? "每 2 秒" : kind==="animal"&&!chase.course?"可连投":kind==="gun"?"就绪":"可投掷";
+    throwState.textContent = chase.player.stunUntil > chase.elapsed ? "Stunned" : "Getting up";
+  } else if (cooling) throwState.textContent = (Math.ceil(cooldown * 10) / 10).toFixed(1) + " s";
+  else throwState.textContent = "";
 }
 
 function updateHud() {
@@ -114,47 +130,51 @@ function updateHud() {
   const house=houseAt(chase.player.distance);
   portRoute.hidden=!townContains(chase.player.distance);
   if (!portRoute.hidden) {
-    portRoute.textContent=house ? house.sign+" · "+(insideHouse(chase.player)?"屋内":"屋顶") :
-      chase.player.platform?.kind==="deck" ? "外侧木台" : "旧港街巷";
+    portRoute.textContent=house ? house.sign+" · "+(insideHouse(chase.player)?"Inside":"Roof") :
+      chase.player.platform?.kind==="deck" ? "Timber walkway" : "Old Harbour";
   }
   updateClock();
   updateThrowHint();
   const boat = chase.player.boat;
   const swimming = isSwimming(chase.player);
   const fieldPace=Boolean(chase.course) && ["grass","slope"].includes(terrainAt(chase.player.distance));
+  surface.hidden=stageMode!=="running" || !(boat || swimming || (fieldPace && chase.course.poolDepth(chase.player.distance)>.12));
   surface.classList.toggle("at-sea", Boolean(boat) || swimming);
   surface.classList.toggle("course-pace", fieldPace);
   surface.classList.toggle("burning", Boolean(boat && boat.burningAt !== null));
   wetFill.parentElement.hidden = swimming;
   if (boat) {
-    surfaceLabel.textContent = boat.burningAt === null ? "船体耐久" : "船体起火";
-    wetValue.textContent = boat.hp + "/" + HULL_HP;
+    surfaceLabel.textContent = boat.burningAt === null ? "Hull" : "Hull on fire";
+    wetValue.textContent = boat.hp + " / " + HULL_HP;
     wetFill.style.transform = "scaleX(" + boat.hp / HULL_HP + ")";
   } else if (swimming) {
-    surfaceLabel.textContent = "海面";
-    wetValue.textContent = "慢速游泳";
+    surfaceLabel.textContent = "Swimming";
+    wetValue.textContent = "";
   } else if (fieldPace) {
     const depth=chase.course.poolDepth(chase.player.distance);
-    surfaceLabel.textContent=depth>.05&&chase.player.height<.15?"坡水 · 实际跑速":terrainAt(chase.player.distance)==="slope"?"下坡 · 实际跑速":"草地 · 实际跑速";
-    wetValue.textContent=chase.player.travelSpeed.toFixed(2)+" 米/秒";
+    surfaceLabel.textContent=depth>.05&&chase.player.height<.15?"Floodwater":terrainAt(chase.player.distance)==="slope"?"Downhill":"Grass";
+    wetValue.textContent=chase.player.travelSpeed.toFixed(2)+" m/s";
     wetFill.style.transform="scaleX("+Math.min(1,chase.player.travelSpeed/6.35)+")";
   } else {
-    surfaceLabel.textContent = chase.wetness>.12?"湿滑加速":"路面湿度";
+    surfaceLabel.textContent = chase.wetness>.12?"Wet footing":"Ground moisture";
     wetValue.textContent = Math.round(chase.wetness * 100) + "%";
     wetFill.style.transform = "scaleX(" + chase.wetness + ")";
   }
   const crest=chase.phase==="running" && chase.waves.surfExposed!==false && chase.waves.at(chase.player);
-  jumpLabel.textContent=crest ? (crest.direction>0?"顺浪提速":"逆浪避阻") : chase.player.streetBlock ? "越过障碍" : "跳跃";
+  jumpLabel.textContent=crest ? (crest.direction>0?"Surf":"Clear wave") : chase.player.streetBlock ? "Vault" : "Jump";
+  jumpButton.setAttribute("aria-label",jumpLabel.textContent+" (Space)");
   guardCharge.hidden=!chase.player.shield;
   const atTree = chase.phase === "running" && chase.laps === 1 && chase.elapsed - chase.treeSeenAt < 2.3;
-  const message=chase.course?.hint(chase) || (atTree?"又是出发时的那棵树。":"");
+  const message=chase.course?.hint(chase) || (!chase.course&&atTree?"Back at the starting tree.":"");
   if(notice.textContent!==message)notice.textContent=message;
   notice.hidden=!message;
 }
 
 function startChase() {
+  openingSound.finish();
   clearInput();
   chase.start();
+  showScreen("running");
   canvas.classList.add("playing");
   panel.hidden = true;
   jumpButton.disabled = false;
@@ -162,26 +182,42 @@ function startChase() {
   lastTime = null;
   accumulator = 0;
   updateHud();
+  measureHud();
   canvas.focus({ preventScroll: true });
 }
 
 function finishChase() {
   clearInput();
   canvas.classList.remove("playing");
-  panel.hidden = false;
+  showScreen("result");
   const caught = chase.phase === "caught";
-  document.getElementById("panel-title").textContent = caught ? "追上了。" : "时间到了。";
-  document.getElementById("panel-copy").textContent = caught
-    ? "用时 " + chase.elapsed.toFixed(1) + " 秒，跑过起点 " + chase.laps + " 次。"
-    : "蓝衣人逃脱了，最后相距 " + Math.abs(chase.gap).toFixed(1) + " 米。";
-  startButton.firstChild.textContent = "再跑一次 ";
+  document.getElementById("panel-title").textContent = caught?"You got your money back.":"The thief got away.";
+  startButton.textContent="Try again";
   jumpButton.disabled = true;
   rewindButton.disabled = true;
   updateHud();
   startButton.focus({ preventScroll: true });
 }
 
-startButton.addEventListener("click", startChase);
+startButton.addEventListener("click",()=>{if(stageMode==="result")startChase();});
+function beginOpening() {
+  if(stageMode!=="title" || !opening.begin())return;
+  openingSound.silence();
+  openingSound.unlock();
+  clearInput();showScreen("intro");lastTime=null;
+  canvas.focus({preventScroll:true});
+}
+// Touch activation can be granted on release, after the stage's pointerdown.
+function unlockOnRelease() {
+  if(stageMode==="intro" && openingSound.ctx?.state!=="running")wakeOpeningSound();
+}
+window.addEventListener("pointerup",unlockOnRelease,true);
+window.addEventListener("touchend",unlockOnRelease,{capture:true,passive:true});
+document.getElementById("title-start").addEventListener("click",beginOpening);
+canvas.closest(".stage").addEventListener("pointerdown",event=>{
+  if(stageMode!=="title" || event.button!==0)return;
+  event.preventDefault();beginOpening();
+},true);
 heldButton.addEventListener("click",()=>{
   chase.cycleItem();
   updateThrowHint();
@@ -223,6 +259,14 @@ canvas.addEventListener("pointerdown", event => {
 });
 
 window.addEventListener("keydown", event => {
+  if(stageMode==="title" || stageMode==="intro"){
+    if(event.target.closest?.("a") || event.isComposing)return;
+    openingKeys.add(event.code||event.key);
+    event.preventDefault();
+    if(stageMode==="title" && !event.repeat)beginOpening();
+    return;
+  }
+  if(openingKeys.has(event.code||event.key)||event.repeat)return;
   if (chase.phase !== "running" || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.code === "Space") {
     event.preventDefault();
@@ -236,6 +280,7 @@ window.addEventListener("keydown", event => {
 });
 
 window.addEventListener("keyup", event => {
+  openingKeys.delete(event.code||event.key);
   if (event.code === "Space") spaceHeld = false;
   else if (event.code === "ShiftLeft" || event.code === "ShiftRight") shiftKeys.delete(event.code);
   else return;
@@ -266,16 +311,31 @@ for (const button of [jumpButton, rewindButton]) {
 }
 
 function suspendFrame() {
+  openingSound.silence();
   clearInput();
   lastTime = null;
   accumulator = 0;
 }
-window.addEventListener("blur", suspendFrame);
-document.addEventListener("visibilitychange", suspendFrame);
+window.addEventListener("blur",()=>{blurred=true;openingKeys.clear();suspendFrame();});
+function wakeOpeningSound() {
+  if(!document.hidden && !blurred && (stageMode==="title"||stageMode==="intro"))openingSound.unlock();
+}
+window.addEventListener("focus",()=>{blurred=false;lastTime=null;wakeOpeningSound();});
+document.addEventListener("visibilitychange",()=>{suspendFrame();wakeOpeningSound();});
 
 function frame(time) {
-  if (!document.hidden) {
+  if (!document.hidden && !blurred) {
     const delta = lastTime === null ? 0 : Math.max(0, (time - lastTime) / 1000);
+    if(stageMode==="title" || stageMode==="intro"){
+      const before=opening.time,done=opening.advance(Math.min(.1,delta));
+      if(done){startChase();scene.draw(chase);}
+      else {
+        const pose=opening.pose();
+        openingSound.play(pose.hum,before,opening.time);
+        scene.draw(chase,pose);
+      }
+      lastTime=time;requestAnimationFrame(frame);return;
+    }
     const running = chase.phase === "running";
     if (running) {
       accumulator += Math.min(delta, chase.timeLeft);
@@ -296,6 +356,7 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 
-updateHud();
-scene.draw(chase);
+showScreen(stageMode);updateHud();
+scene.draw(chase,opening?.pose());
+wakeOpeningSound();
 requestAnimationFrame(frame);

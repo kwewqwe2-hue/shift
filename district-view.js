@@ -91,7 +91,7 @@ function drawBurrowInset(scene,game,box) {
   ctx.fillStyle="#a2ab7f";ctx.fillRect(0,ground,box.width,box.height-ground);
   stroke(ctx,[[0,ground],[box.width,ground]],"#617d58",2);
   ctx.fillStyle="#354c40";ctx.font='600 11px "Microsoft YaHei", sans-serif';ctx.textAlign="left";
-  ctx.fillText("身后 · 兔洞",8,15);
+  ctx.fillText("Burrow behind you",8,15);
   paintBurrow(ctx,a,box.width*.40,ground,box.scale,game.environmentTime);
   ctx.restore();
 }
@@ -230,7 +230,7 @@ function drawPortObjects(scene, game) {
   }
   const m = game.port.merchant, x = scene.toX(nearestOnTrack(m.position, centre)), y = scene.toY(landElevation(m.position));
   if(game.course && x>-4*scale && x<width+2*scale) {
-    const px=x+SHOP_POLE_OFFSET*scale, top=y-SHOP_FLAG_TOP*scale, flagW=shopFlagWidth(scale)*scale;
+    const px=x+SHOP_POLE_OFFSET*scale, top=y-SHOP_FLAG_TOP*scale, flagW=shopFlagWidth(scale,game.course.flagPixels)*scale;
     stroke(ctx,[[x-1.1*scale,y],[x-1.1*scale,y-2.25*scale],[x+.62*scale,y-2.25*scale]],"#6d5947",Math.max(2,.07*scale));
     polygon(ctx,[[x-1.35*scale,y-2.36*scale],[x+.60*scale,y-2.36*scale],[x+.94*scale,y-2.09*scale],[x-1.48*scale,y-2.09*scale]],"#93846a");
     ctx.fillStyle="#947854";ctx.fillRect(x-1.08*scale,y-.75*scale,.79*scale,.75*scale);
@@ -238,27 +238,27 @@ function drawPortObjects(scene, game) {
     stroke(ctx,[[px,y+1],[px,top]],"#455855",Math.max(2,scale*.085));
     oval(ctx,px,top-1,Math.max(2,scale*.08),Math.max(2,scale*.08),"#c6ad75");
     polygon(ctx,[[px,top+3],[px+flagW,top+4],[px+flagW-5,top+12],[px+flagW,top+20],[px,top+19]],"#685b42");
-    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.font='600 11px "Microsoft YaHei", sans-serif';ctx.fillStyle="#fff1c8";
-    ctx.fillText("武器商店",px+flagW*.48,top+11);ctx.restore();
+    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=TAG_FONT;ctx.fillStyle="#fff1c8";
+    ctx.fillText(SHOP_FLAG_LABEL,px+(flagW-4)/2,top+11);ctx.restore();
   }
   if (x > -70 && x < width + 70) {
     const down = m.stunnedUntil > game.elapsed;
     drawMerchant(ctx, x, y, scale, down, m.hasGun);
     if(game.course && !down) {
       if(x>=0 && x<=width){
-        ctx.save();ctx.font='600 11px "Microsoft YaHei", sans-serif';
-        const half=ctx.measureText("我的枪可不会卖给穷鬼。").width/2+6;
+        const lines=["Over my dead body.","You can’t afford this gun."];
+        ctx.save();ctx.font=TAG_FONT;
+        const half=Math.max(...lines.map(line=>ctx.measureText(line).width))/2+6;
         ctx.restore();
         const left=x-1.48*scale-7-half;
-        const right=x+(SHOP_POLE_OFFSET+shopFlagWidth(scale))*scale+7+half;
+        const right=x+(SHOP_POLE_OFFSET+shopFlagWidth(scale,game.course.flagPixels))*scale+7+half;
         const fitsLeft=left>=half+2, fitsRight=right+half<=width-2;
         const tx=fitsLeft?left:Math.min(width-half-2,right);
-        const ty=fitsLeft||fitsRight?y-1.52*scale-9:y-SHOP_FLAG_TOP*scale-34;
-        worldTag(ctx,tx,ty,"除非我死了，","#596151");
-        worldTag(ctx,tx,ty+18,"我的枪可不会卖给穷鬼。","#596151");
+        const ty=fitsLeft||fitsRight?y-2.15*scale-29:y-SHOP_FLAG_TOP*scale-34;
+        lines.forEach((line,i)=>worldTag(ctx,tx,ty+18*i,line,"#596151"));
       }
     } else {
-      const text = down ? (m.hasGun ? "可拾取 · 两发" : "眩晕中") : "军火商";
+      const text = down ? (m.hasGun ? "Stun gun · 2 shots" : "Stunned") : "Arms dealer";
       worldTag(ctx, x, y - scale * (down ? .88 : 1.94), text, down ? "#9b6342" : "#566458");
     }
   }
@@ -274,10 +274,11 @@ function drawPortObjects(scene, game) {
   }
 }
 
-function worldTag(ctx, x, y, text, colour) {
+function worldTag(ctx, x, y, text, colour, viewportWidth) {
   ctx.save();
-  ctx.font = '600 11px "Microsoft YaHei", sans-serif';
+  ctx.font = TAG_FONT;
   const w = ctx.measureText(text).width + 12;
+  if(viewportWidth)x=Math.max(w/2+2,Math.min(viewportWidth-w/2-2,x));
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - 9, w, 18, 4);
   ctx.fillStyle = colour;
@@ -331,7 +332,7 @@ function drawGear(scene, game, r, player) {
     else drawSling(ctx, 0, 0, side);
     ctx.restore();
   }
-  if (!player && game.elapsed - r.foundSlingAt < 1.4) worldTag(ctx, x, foot - h * scale - 40, "拾起弹弓", "#665744");
+  if (!player && game.elapsed - r.foundSlingAt < 1.4) worldTag(ctx, x, foot - h * scale - 40, "Slingshot found", "#665744");
 }
 
 function drawPortShots(scene, game) {
@@ -345,8 +346,8 @@ function drawPortShots(scene, game) {
     stroke(ctx, path.map(([x, z]) => [scene.toX(x), scene.toY(z)]), "#bd3c35", 2.1);
     ctx.restore();
     const head = scene.toY(supportElevation(game.target) + game.target.height + visibleBodyHeight(game.target));
-    worldTag(ctx, Math.max(38, Math.min(scene.width - 38, scene.toX(game.target.distance))), Math.max(12, head - 41),
-      kind === "gun" ? "眩晕枪预警" : "弹弓预警", "#a33f35");
+    worldTag(ctx, scene.toX(game.target.distance), Math.max(12, head - 41),
+      kind === "gun" ? "Stun shot!" : "Slingshot!", "#a33f35",scene.width);
   }
   for (const shot of game.port.shots) {
     const x = scene.toX(shot.x), y = scene.toY(shot.z), enemy = shot.owner === game.target;

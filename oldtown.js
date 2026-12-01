@@ -3,12 +3,12 @@
 // All heights here share the quay datum. The same roof segments are drawn,
 // landed on, and used to stop projectiles and jumps from the rooms below.
 const TOWN_HOUSES = [
-  { a: 1.9, b: 6.25, eave: 2.04, pitch: .90, tint: "sand", sign: "帆匠铺" },
-  { a: 7.35, b: 12.85, eave: 2.97, pitch: 1.13, tint: "clay", sign: "盐仓" },
-  { a: 14.75, b: 20.6, eave: 2.88, pitch: 1.34, tint: "lime", sign: "织网坊" },
-  { a: 22.65, b: 28.15, eave: 2.75, pitch: 1.10, tint: "sand", sign: "驿舍" },
-  { a: 29.7, b: 35.7, eave: 3.60, pitch: 1.42, tint: "clay", sign: "行会馆" },
-  { a: 37.55, b: 44.4, eave: 3.10, pitch: 1.25, tint: "lime", sign: "船具铺" },
+  { a: 1.9, b: 6.25, eave: 2.04, pitch: .90, tint: "sand", sign: "Sailmaker" },
+  { a: 7.35, b: 12.85, eave: 2.97, pitch: 1.13, tint: "clay", sign: "Salt Store" },
+  { a: 14.75, b: 20.6, eave: 2.88, pitch: 1.34, tint: "lime", sign: "Net Loft" },
+  { a: 22.65, b: 28.15, eave: 2.75, pitch: 1.10, tint: "sand", sign: "Harbour Inn" },
+  { a: 29.7, b: 35.7, eave: 3.60, pitch: 1.42, tint: "clay", sign: "Guildhall" },
+  { a: 37.55, b: 44.4, eave: 3.10, pitch: 1.25, tint: "lime", sign: "Ship Chandler" },
 ].map((house,i) => {
   const span = LONG_ROUTE ? [[3,20],[32,50],[63,82],[96,115],[129,149],[161,181]][i] : [house.a,house.b];
   return { ...house, a:span[0], b:span[1], kind:"roof" };

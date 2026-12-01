@@ -1,0 +1,963 @@
+{
+  "page": "100% Chance of Robbery",
+  "engineStepSeconds": 0.008333333333333333,
+  "seed": 3,
+  "method": "Chromium from the production title. Real mouse, keyboard and emulated touch input. The diagnostic advances the game's frame clock and executes every fixed simulation step. The MP4 plays at normal speed from just before the first wall.",
+  "pixelBounds": "Body, bag and carried equipment drawn at the production pose and camera scale on a transparent surface. The first pixel with alpha >= 8 is projected into the main canvas. World positions are unwrapped metres. Screen rectangles are [x, y, width, height] in CSS pixels.",
+  "previousWallBehavior": {
+    "viewport": [
+      982,
+      549
+    ],
+    "t": 60.575,
+    "playerM": 343.94,
+    "rivalM": 359.94,
+    "cameraRightM": 364.458,
+    "speedMps": 0.000019
+  },
+  "runs": {
+    "desktop": {
+      "viewport": [
+        982,
+        551
+      ],
+      "layout": {
+        "title": [
+          0,
+          0,
+          982,
+          551
+        ],
+        "intro": [
+          0,
+          0,
+          982,
+          551
+        ],
+        "running": [
+          0,
+          0,
+          982,
+          551
+        ],
+        "result": [
+          0,
+          0,
+          982,
+          551
+        ],
+        "restart": [
+          0,
+          0,
+          982,
+          551
+        ]
+      },
+      "hud": {
+        "action": [
+          12,
+          12,
+          311.69,
+          34
+        ],
+        "clock": [
+          417.5,
+          12,
+          147,
+          76
+        ],
+        "gap": [
+          883.27,
+          12,
+          86.73,
+          32
+        ],
+        "underLongLabels": [
+          [
+            12,
+            12,
+            385.83,
+            34
+          ],
+          [
+            417.5,
+            12,
+            147,
+            76
+          ],
+          [
+            883.27,
+            12,
+            86.73,
+            32
+          ]
+        ]
+      },
+      "wall": [
+        {
+          "event": "wall",
+          "t": 48.567,
+          "playerM": 343.94,
+          "rivalM": 356.68,
+          "speedMps": 3.567,
+          "cameraRightM": 361.256,
+          "screenRightPx": 982,
+          "spriteLeftPx": 753.947,
+          "spriteRightPx": 810.947,
+          "clearanceM": -6.776,
+          "route": "roof",
+          "state": "racing"
+        },
+        {
+          "event": "running in frame",
+          "t": 49.025,
+          "playerM": 343.94,
+          "rivalM": 360.049,
+          "speedMps": 6.581,
+          "cameraRightM": 364.58,
+          "screenRightPx": 982,
+          "spriteLeftPx": 793.463,
+          "spriteRightPx": 840.463,
+          "clearanceM": -6.731,
+          "route": "roof",
+          "state": "leaving"
+        },
+        {
+          "event": "fully outside",
+          "t": 51.658,
+          "playerM": 343.94,
+          "rivalM": 375.643,
+          "speedMps": 5.735,
+          "cameraRightM": 373.428,
+          "screenRightPx": 982,
+          "spriteLeftPx": 1015.586,
+          "spriteRightPx": 1048.586,
+          "clearanceM": 0.015,
+          "route": "deck",
+          "state": "leaving"
+        },
+        {
+          "event": "waiting",
+          "t": 51.817,
+          "playerM": 343.94,
+          "rivalM": 376.503,
+          "speedMps": 0,
+          "cameraRightM": 373.428,
+          "screenRightPx": 982,
+          "spriteLeftPx": 1037.785,
+          "spriteRightPx": 1070.785,
+          "clearanceM": 0.875,
+          "route": "deck",
+          "state": "waiting"
+        },
+        {
+          "event": "still waiting",
+          "t": 53.325,
+          "playerM": 343.94,
+          "rivalM": 376.503,
+          "speedMps": 0,
+          "cameraRightM": 373.428,
+          "screenRightPx": 982,
+          "spriteLeftPx": 1037.785,
+          "spriteRightPx": 1070.785,
+          "clearanceM": 0.875,
+          "route": "deck",
+          "state": "waiting"
+        },
+        {
+          "event": "resumed",
+          "t": 54.042,
+          "playerM": 344.547,
+          "rivalM": 376.551,
+          "speedMps": 5.735,
+          "cameraRightM": 374.035,
+          "screenRightPx": 982,
+          "spriteLeftPx": 1024.005,
+          "spriteRightPx": 1056.005,
+          "clearanceM": 0.316,
+          "route": "deck",
+          "state": "rejoining"
+        },
+        {
+          "event": "first sprite pixel back",
+          "t": 54.817,
+          "playerM": 350.681,
+          "rivalM": 380.973,
+          "speedMps": 5.508,
+          "cameraRightM": 380.169,
+          "screenRightPx": 982,
+          "spriteLeftPx": 981.808,
+          "spriteRightPx": 1015.808,
+          "clearanceM": -1.396,
+          "route": "street",
+          "state": "rejoining"
+        },
+        {
+          "event": "back in frame",
+          "t": 55.483,
+          "playerM": 355.159,
+          "rivalM": 384.644,
+          "speedMps": 5.508,
+          "cameraRightM": 384.647,
+          "screenRightPx": 982,
+          "spriteLeftPx": 961.946,
+          "spriteRightPx": 998.946,
+          "clearanceM": -2.202,
+          "route": "roof",
+          "state": "rejoining"
+        }
+      ],
+      "burrow": [
+        {
+          "t": 10.40000000000005,
+          "worldX": 253.6413675213174,
+          "opening": [
+            100.80000000000001,
+            179.07999999999998
+          ],
+          "state": "sheltered"
+        },
+        {
+          "t": 11.499999999999988,
+          "worldX": 114.09897970298644,
+          "opening": [
+            100.80000000000001,
+            179.07999999999998
+          ],
+          "state": "flooding"
+        },
+        {
+          "t": 12.14999999999995,
+          "worldX": 99.2279394350853,
+          "opening": [
+            100.80000000000001,
+            179.07999999999998
+          ],
+          "state": "flooding"
+        },
+        {
+          "t": 13.649999999999865,
+          "worldX": 76.28387973831005,
+          "opening": [
+            100.80000000000001,
+            179.07999999999998
+          ],
+          "state": "watching"
+        },
+        {
+          "t": 15.099999999999783,
+          "worldX": 62.3479692863261,
+          "opening": [
+            100.80000000000001,
+            179.07999999999998
+          ],
+          "state": "emerging"
+        },
+        {
+          "t": 15.949999999999735,
+          "worldX": 56.3169260822449,
+          "opening": [
+            100.80000000000001,
+            179.07999999999998
+          ],
+          "state": "alive"
+        },
+        {
+          "t": 16.799999999999688,
+          "worldX": 51.34976142231777,
+          "opening": [
+            100.80000000000001,
+            179.07999999999998
+          ],
+          "state": "alive"
+        }
+      ],
+      "timeout": "The thief got away.",
+      "restarted": "running",
+      "victory": {
+        "result": "You got your money back.",
+        "at": 187.5333333333271,
+        "gunRoundsObserved": 2,
+        "gunObservedAt": 184.66666666666305,
+        "lap": 2
+      }
+    },
+    "portrait": {
+      "viewport": [
+        350,
+        780
+      ],
+      "layout": {
+        "title": [
+          0,
+          0,
+          350,
+          780
+        ],
+        "intro": [
+          0,
+          0,
+          350,
+          780
+        ],
+        "running": [
+          0,
+          0,
+          350,
+          780
+        ],
+        "result": [
+          0,
+          0,
+          350,
+          780
+        ],
+        "restart": [
+          0,
+          0,
+          350,
+          780
+        ]
+      },
+      "hud": {
+        "action": [
+          6,
+          7,
+          259.7,
+          44
+        ],
+        "clock": [
+          6,
+          55,
+          120.78,
+          61
+        ],
+        "gap": [
+          278.59,
+          55,
+          65.41,
+          28
+        ],
+        "underLongLabels": [
+          [
+            6,
+            7,
+            328.88,
+            44
+          ],
+          [
+            6,
+            55,
+            120.78,
+            61
+          ],
+          [
+            278.59,
+            55,
+            65.41,
+            28
+          ]
+        ]
+      },
+      "wall": [
+        {
+          "event": "wall",
+          "t": 48.567,
+          "playerM": 343.94,
+          "rivalM": 356.68,
+          "speedMps": 3.567,
+          "cameraRightM": 361.714,
+          "screenRightPx": 350,
+          "spriteLeftPx": 259.173,
+          "spriteRightPx": 280.173,
+          "clearanceM": -7.234,
+          "route": "roof",
+          "state": "racing"
+        },
+        {
+          "event": "running in frame",
+          "t": 49.025,
+          "playerM": 343.94,
+          "rivalM": 360.049,
+          "speedMps": 6.581,
+          "cameraRightM": 364.385,
+          "screenRightPx": 350,
+          "spriteLeftPx": 280.591,
+          "spriteRightPx": 298.591,
+          "clearanceM": -6.537,
+          "route": "roof",
+          "state": "leaving"
+        },
+        {
+          "event": "fully outside",
+          "t": 50.083,
+          "playerM": 343.94,
+          "rivalM": 366.611,
+          "speedMps": 5.735,
+          "cameraRightM": 364.385,
+          "screenRightPx": 350,
+          "spriteLeftPx": 368.211,
+          "spriteRightPx": 387.211,
+          "clearanceM": 0.025,
+          "route": "street",
+          "state": "leaving"
+        },
+        {
+          "event": "waiting",
+          "t": 50.242,
+          "playerM": 343.94,
+          "rivalM": 367.471,
+          "speedMps": 0,
+          "cameraRightM": 364.385,
+          "screenRightPx": 350,
+          "spriteLeftPx": 379.698,
+          "spriteRightPx": 398.698,
+          "clearanceM": 0.885,
+          "route": "street",
+          "state": "waiting"
+        },
+        {
+          "event": "still waiting",
+          "t": 51.75,
+          "playerM": 343.94,
+          "rivalM": 367.471,
+          "speedMps": 0,
+          "cameraRightM": 364.385,
+          "screenRightPx": 350,
+          "spriteLeftPx": 379.698,
+          "spriteRightPx": 397.698,
+          "clearanceM": 0.885,
+          "route": "roof",
+          "state": "waiting"
+        },
+        {
+          "event": "resumed",
+          "t": 52.467,
+          "playerM": 344.547,
+          "rivalM": 367.522,
+          "speedMps": 6.194,
+          "cameraRightM": 364.992,
+          "screenRightPx": 350,
+          "spriteLeftPx": 372.283,
+          "spriteRightPx": 391.283,
+          "clearanceM": 0.33,
+          "route": "street",
+          "state": "rejoining"
+        },
+        {
+          "event": "first sprite pixel back",
+          "t": 53.208,
+          "playerM": 350.457,
+          "rivalM": 371.761,
+          "speedMps": 5.508,
+          "cameraRightM": 370.903,
+          "screenRightPx": 350,
+          "spriteLeftPx": 349.957,
+          "spriteRightPx": 368.957,
+          "clearanceM": -1.342,
+          "route": "street",
+          "state": "rejoining"
+        },
+        {
+          "event": "back in frame",
+          "t": 53.925,
+          "playerM": 355.271,
+          "rivalM": 375.708,
+          "speedMps": 5.508,
+          "cameraRightM": 375.716,
+          "screenRightPx": 350,
+          "spriteLeftPx": 338.388,
+          "spriteRightPx": 356.388,
+          "clearanceM": -2.208,
+          "route": "deck",
+          "state": "rejoining"
+        }
+      ],
+      "burrow": [
+        {
+          "t": 10.40000000000005,
+          "worldX": 76.34883720928286,
+          "opening": [
+            76,
+            191.67000000000002
+          ],
+          "state": "sheltered"
+        },
+        {
+          "t": 11.499999999999988,
+          "worldX": -37.36046511628673,
+          "opening": [
+            76,
+            191.67000000000002
+          ],
+          "state": "flooding"
+        },
+        {
+          "t": 12.14999999999995,
+          "worldX": -104.55232558139603,
+          "opening": [
+            76,
+            191.67000000000002
+          ],
+          "state": "flooding"
+        },
+        {
+          "t": 13.649999999999865,
+          "worldX": -259.61046511626364,
+          "opening": [
+            76,
+            191.67000000000002
+          ],
+          "state": "watching"
+        },
+        {
+          "t": 15.099999999999783,
+          "worldX": -409.499999999969,
+          "opening": [
+            76,
+            191.67000000000002
+          ],
+          "state": "emerging"
+        },
+        {
+          "t": 15.949999999999735,
+          "worldX": -497.36627906972734,
+          "opening": [
+            76,
+            191.67000000000002
+          ],
+          "state": "alive"
+        },
+        {
+          "t": 16.799999999999688,
+          "worldX": -585.2325581394857,
+          "opening": [
+            76,
+            191.67000000000002
+          ],
+          "state": "alive"
+        }
+      ],
+      "timeout": "The thief got away.",
+      "restarted": "running",
+      "victory": {
+        "result": "You got your money back.",
+        "at": 187.5333333333271,
+        "gunRoundsObserved": 2,
+        "gunObservedAt": 184.66666666666305,
+        "lap": 2
+      }
+    },
+    "landscape": {
+      "viewport": [
+        844,
+        390
+      ],
+      "layout": {
+        "title": [
+          0,
+          0,
+          844,
+          390
+        ],
+        "intro": [
+          0,
+          0,
+          844,
+          390
+        ],
+        "running": [
+          0,
+          0,
+          844,
+          390
+        ],
+        "result": [
+          0,
+          0,
+          844,
+          390
+        ],
+        "restart": [
+          0,
+          0,
+          844,
+          390
+        ]
+      },
+      "hud": {
+        "action": [
+          12,
+          5,
+          311.69,
+          44
+        ],
+        "clock": [
+          360.5,
+          5,
+          123,
+          52
+        ],
+        "gap": [
+          745.27,
+          5,
+          86.73,
+          32
+        ],
+        "underLongLabels": [
+          [
+            12,
+            5,
+            385.83,
+            44
+          ],
+          [
+            612.27,
+            5,
+            123,
+            52
+          ],
+          [
+            745.27,
+            5,
+            86.73,
+            32
+          ]
+        ]
+      },
+      "wall": [
+        {
+          "event": "wall",
+          "t": 48.567,
+          "playerM": 343.94,
+          "rivalM": 356.68,
+          "speedMps": 3.567,
+          "cameraRightM": 361.256,
+          "screenRightPx": 844,
+          "spriteLeftPx": 648.436,
+          "spriteRightPx": 697.436,
+          "clearanceM": -6.776,
+          "route": "roof",
+          "state": "racing"
+        },
+        {
+          "event": "running in frame",
+          "t": 49.025,
+          "playerM": 343.94,
+          "rivalM": 360.049,
+          "speedMps": 6.581,
+          "cameraRightM": 364.58,
+          "screenRightPx": 844,
+          "spriteLeftPx": 681.882,
+          "spriteRightPx": 721.882,
+          "clearanceM": -6.731,
+          "route": "roof",
+          "state": "leaving"
+        },
+        {
+          "event": "fully outside",
+          "t": 51.658,
+          "playerM": 343.94,
+          "rivalM": 375.643,
+          "speedMps": 5.735,
+          "cameraRightM": 373.428,
+          "screenRightPx": 844,
+          "spriteLeftPx": 872.915,
+          "spriteRightPx": 900.915,
+          "clearanceM": 0.015,
+          "route": "deck",
+          "state": "leaving"
+        },
+        {
+          "event": "waiting",
+          "t": 51.817,
+          "playerM": 343.94,
+          "rivalM": 376.503,
+          "speedMps": 0,
+          "cameraRightM": 373.428,
+          "screenRightPx": 844,
+          "spriteLeftPx": 892.135,
+          "spriteRightPx": 920.135,
+          "clearanceM": 0.875,
+          "route": "deck",
+          "state": "waiting"
+        },
+        {
+          "event": "still waiting",
+          "t": 53.325,
+          "playerM": 343.94,
+          "rivalM": 376.503,
+          "speedMps": 0,
+          "cameraRightM": 373.428,
+          "screenRightPx": 844,
+          "spriteLeftPx": 892.135,
+          "spriteRightPx": 920.135,
+          "clearanceM": 0.875,
+          "route": "deck",
+          "state": "waiting"
+        },
+        {
+          "event": "resumed",
+          "t": 54.042,
+          "playerM": 344.547,
+          "rivalM": 376.551,
+          "speedMps": 5.735,
+          "cameraRightM": 374.035,
+          "screenRightPx": 844,
+          "spriteLeftPx": 880.292,
+          "spriteRightPx": 907.292,
+          "clearanceM": 0.316,
+          "route": "deck",
+          "state": "rejoining"
+        },
+        {
+          "event": "first sprite pixel back",
+          "t": 54.825,
+          "playerM": 350.737,
+          "rivalM": 381.019,
+          "speedMps": 5.508,
+          "cameraRightM": 380.225,
+          "screenRightPx": 844,
+          "spriteLeftPx": 842.811,
+          "spriteRightPx": 872.811,
+          "clearanceM": -1.406,
+          "route": "street",
+          "state": "rejoining"
+        },
+        {
+          "event": "back in frame",
+          "t": 55.483,
+          "playerM": 355.159,
+          "rivalM": 384.644,
+          "speedMps": 5.508,
+          "cameraRightM": 384.647,
+          "screenRightPx": 844,
+          "spriteLeftPx": 826.953,
+          "spriteRightPx": 857.953,
+          "clearanceM": -2.202,
+          "route": "roof",
+          "state": "rejoining"
+        }
+      ],
+      "burrow": [
+        {
+          "t": 10.40000000000005,
+          "worldX": 217.9972649572219,
+          "opening": [
+            93.024,
+            148.07999999999998
+          ],
+          "state": "sheltered"
+        },
+        {
+          "t": 11.499999999999988,
+          "worldX": 98.06470353291299,
+          "opening": [
+            93.024,
+            148.07999999999998
+          ],
+          "state": "flooding"
+        },
+        {
+          "t": 12.14999999999995,
+          "worldX": 85.28348358779226,
+          "opening": [
+            93.024,
+            148.07999999999998
+          ],
+          "state": "flooding"
+        },
+        {
+          "t": 13.649999999999865,
+          "worldX": 65.5637418524783,
+          "opening": [
+            93.024,
+            148.07999999999998
+          ],
+          "state": "watching"
+        },
+        {
+          "t": 15.099999999999783,
+          "worldX": 53.58623836828843,
+          "opening": [
+            93.024,
+            148.07999999999998
+          ],
+          "state": "emerging"
+        },
+        {
+          "t": 15.949999999999735,
+          "worldX": 48.4027348405445,
+          "opening": [
+            93.024,
+            148.07999999999998
+          ],
+          "state": "alive"
+        },
+        {
+          "t": 16.799999999999688,
+          "worldX": 44.13360350349918,
+          "opening": [
+            93.024,
+            148.07999999999998
+          ],
+          "state": "alive"
+        }
+      ],
+      "timeout": "The thief got away.",
+      "restarted": "running"
+    }
+  },
+  "entryPoints": {
+    "/index.html": {
+      "screen": "title",
+      "prompt": "Press any key to start",
+      "clock": "4:00",
+      "metres": 560,
+      "seconds": 240,
+      "rewind": 5
+    },
+    "/index.html?version=original": {
+      "screen": "title",
+      "prompt": "Press any key to start",
+      "clock": "4:00",
+      "metres": 560,
+      "seconds": 240,
+      "rewind": 5
+    }
+  },
+  "textAudit": {
+    "coverage": "DOM rendered text, accessible names and actual Canvas fillText/strokeText in the title, ambush, orchard rain, port and both endings. Conditional action, inventory, stun, shield, boost, storey and weapon messages were additionally drawn with isolated state fixtures on the same page.",
+    "rootFilesScanned": [
+      "chase-camera.js",
+      "chase.js",
+      "coast-view.js",
+      "course.js",
+      "district-view.js",
+      "field.js",
+      "game.js",
+      "index.html",
+      "oldtown-view.js",
+      "oldtown.js",
+      "opening.js",
+      "orchard-view.js",
+      "orchard.js",
+      "port.js",
+      "scene.js",
+      "style.css",
+      "weather-course.js"
+    ],
+    "filesWithHanCharacters": [],
+    "displayedHanText": [],
+    "observedCanvas": [
+      "!",
+      "Arcade →",
+      "Armory",
+      "Burrow behind you",
+      "Clatter!",
+      "Click or tap to throw",
+      "Clink!",
+      "Ding!",
+      "Fruit boost",
+      "Hold Shift to rewind",
+      "Jump the log",
+      "Jump to the eaves",
+      "Lightning strike",
+      "Over my dead body.",
+      "Roofs ↑",
+      "Shield block",
+      "Slingshot found",
+      "Slingshot hit",
+      "Slingshot!",
+      "Slowed",
+      "Space to jump",
+      "Stun gun hit",
+      "Stun gun · 2 shots",
+      "Stun shot!",
+      "Stunned",
+      "Supply boost",
+      "Surf boost",
+      "Tripped",
+      "Vault the wall",
+      "Water shock",
+      "You can’t afford this gun.",
+      "♪"
+    ],
+    "observedDom": [
+      "100% Chance",
+      "100% Chance of Robbery",
+      "After rain",
+      "Clear",
+      "Empty",
+      "Flooded ground. Hold Shift to drain it.",
+      "Floodwater",
+      "Gale",
+      "Getting up",
+      "Guildhall · Inside",
+      "Guildhall · Roof",
+      "Harbour Inn · Inside",
+      "Harbour Inn · Roof",
+      "Hare ×1",
+      "Hedgehog ×1",
+      "Hull",
+      "Hull on fire",
+      "Jump",
+      "LMB",
+      "Net Loft · Inside",
+      "Net Loft · Roof",
+      "Old Harbour",
+      "Pebbles ×1",
+      "Pebbles ×2",
+      "Pebbles ×4",
+      "Press any key to start",
+      "Rain",
+      "Rewind",
+      "Sailmaker · Inside",
+      "Sailmaker · Roof",
+      "Salt Store · Inside",
+      "Salt Store · Roof",
+      "Shield ×1",
+      "Shift",
+      "Ship Chandler · Inside",
+      "Ship Chandler · Roof",
+      "Space",
+      "Storm",
+      "Stun gun ×1",
+      "Stun gun ×2",
+      "Stunned",
+      "Surf",
+      "Swimming",
+      "Tap",
+      "The thief got away.",
+      "Try again",
+      "Vault",
+      "You got your money back.",
+      "of Robbery"
+    ],
+    "observedAccessibleNames": [
+      "100% Chance of Robbery",
+      "Chase controls",
+      "Chase course",
+      "Current weather",
+      "Hands empty.",
+      "Hold Shift to rewind the weather",
+      "Holding Hare ×1. Select to switch items.",
+      "Holding Hedgehog ×1. Select to switch items.",
+      "Holding Pebbles ×1.",
+      "Holding Pebbles ×1. Select to switch items.",
+      "Holding Pebbles ×2.",
+      "Holding Pebbles ×4.",
+      "Holding Stun gun ×1.",
+      "Holding Stun gun ×1. Select to switch items.",
+      "Holding Stun gun ×2. Select to switch items.",
+      "Jump (Space)",
+      "Left mouse button",
+      "Race time left",
+      "Surf (Space)",
+      "The chase. Press Space to jump, hold Shift to rewind the weather, and click or tap to throw.",
+      "The green hand follows the 106-second weather cycle. The orange hand shows time left in the 240-second race.",
+      "Vault (Space)",
+      "Weather time in seconds"
+    ]
+  }
+}

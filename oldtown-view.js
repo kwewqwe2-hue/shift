@@ -291,13 +291,14 @@ function townWaymark(scene, origin) {
   const y = scene.toY(PIER_LEVEL) - Math.max(63, scale * 2.35);
   ctx.save();
   stroke(ctx, [[x, scene.toY(PIER_LEVEL) - 1], [x, y - 15]], "#846a47", Math.max(3, scale * .085));
-  const w = 61;
-  for (const [offset, label, col] of [[-11, "空格 ↑  上屋脊", "#775c3c"], [8, "下街 →  穿拱廊", "#586656"]]) {
+  const signs=[[-11,LONG_ROUTE?"Roofs ↑":"Space ↑  Rooftops","#775c3c"],[8,LONG_ROUTE?"Arcade →":"Street →  Arcade","#586656"]];
+  ctx.font=TAG_FONT;
+  const w=Math.ceil(Math.max(...signs.map(([,label])=>ctx.measureText(label).width))/2)+11;
+  for (const [offset, label, col] of signs) {
     polygon(ctx, [[x - w, y + offset - 8], [x + w - 8, y + offset - 8], [x + w, y + offset], [x + w - 8, y + offset + 8], [x - w, y + offset + 8]], col);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff0cc";
-    ctx.font = '600 11px "Microsoft YaHei", sans-serif';
     ctx.fillText(label, x - 2, y + offset);
   }
   ctx.restore();

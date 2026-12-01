@@ -1,0 +1,4 @@
+# Keep the approved standalone runtime byte-identical on all platforms.
+/*.js -text
+/*.css -text
+/*.html -text

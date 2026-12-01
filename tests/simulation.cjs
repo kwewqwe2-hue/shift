@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const source = ["course.js", "oldtown.js", "field.js", "port.js", "orchard.js", "chase.js", "chase-camera.js", "weather-course.js"].map(file =>
+const source = ["course.js", "oldtown.js", "field.js", "port.js", "orchard.js", "chase.js", "chase-camera.js", "weather-course.js", "opening.js"].map(file =>
   fs.readFileSync(path.join(__dirname, "..", file), "utf8")).join("\n");
 function load(layout) { return vm.runInNewContext(source + `
   ;({ Chase, WeatherCourse, fruitDistance, fruitHeight, nearestOnTrack, runnerLocked, LOG_LEFT, LOG_WIDTH,
@@ -13,7 +13,8 @@ function load(layout) { return vm.runInNewContext(source + `
       newPellet, movePellet, aimVector, WIND_START_AGE, HEAVY_RAIN_AGE, GALE_PACE,
       TOWN_HOUSES, TOWN_ACCESS, TOWN_WALLS, walkTown, wantsTownJump, streetTop, townLocal,
       insideHouse, canTag, townObstacleContact, CRANE, hoistPose, LONG_SKY, CHANNEL, raceCamera,
-      framePoint, frameContains, shopOnScreen, cargoOnScreen, HOIST_SWAY, HOIST_FALL })
+      framePoint, frameContains, shopOnScreen, cargoOnScreen, HOIST_SWAY, HOIST_FALL,
+      RobberyOpening, OpeningSound, OPENING_END, openingCamera, RIVAL_REAR_EXTENT, rivalBeyondRight })
 `, {chaseLayout:layout}); }
 const model=load("classic"),long=load("long");
 const step = 1 / 120;

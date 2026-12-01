@@ -112,7 +112,7 @@ function drawStormHazards(scene, game) {
       stroke(ctx, [[x-radius,ground],[x+radius,ground]], "#a6362b", 2);
       const pole = game.course && slot.mode==="rod";
       const y = pole ? ground-SHOP_FLAG_TOP*scale-36 : ground-Math.max(30, scale*.75);
-      const seconds = (Math.ceil(left*10)/10).toFixed(1) + "s";
+      const seconds = (Math.ceil(left*10)/10).toFixed(1) + " s";
       const label = (x < 0 ? "‹ " : "") + seconds + (x > width ? " ›" : "");
       ctx.font = 'bold 13px Consolas, sans-serif';
       const half = Math.ceil((ctx.measureText(label).width + 33) / 2);
@@ -161,38 +161,38 @@ function drawRunnerStatus(scene, game, runner, player) {
   const now = game.elapsed;
   let label, progress, accent;
   if (runner.stunUntil > now) {
-    const causes={water:"海水麻痹",lightning:"雷击僵直",sling:"弹弓眩晕",gun:"眩晕枪命中"};
-    label = causes[runner.stunCause] || "眩晕";
+    const causes={water:"Water shock",lightning:"Lightning strike",sling:"Slingshot hit",gun:"Stun gun hit"};
+    label = causes[runner.stunCause] || "Stunned";
     progress = (runner.stunUntil - now) / (runner.stunCause==="gun"?3:LIGHTNING_STUN);
     accent = "#eece6c";
   } else if (runner.tripUntil > now) {
-    label = "摔倒";
+    label = "Tripped";
     progress = (runner.tripUntil - now) / TRIP_TIME;
     accent = "#e09a71";
   } else if (runner.blockedBy && player) {
-    label = "跳过倒木";
+    label = "Jump the log";
     progress = 1;
     accent = "#e2b277";
   } else if (runner.streetBlock && player && runner.height<.1) {
-    label = runner.streetBlock.kind==="wall" ? "空格翻墙" : "空格攀上屋檐";
+    label = runner.streetBlock.kind==="wall" ? "Vault the wall" : "Jump to the eaves";
     progress=1; accent="#deb275";
   } else if (runner.guardFlashUntil>now) {
-    label="护盾抵挡"; progress=(runner.guardFlashUntil-now)/.75; accent="#99cfcc";
+    label="Shield block"; progress=(runner.guardFlashUntil-now)/.75; accent="#99cfcc";
   } else if (game.waves.surfExposed!==false && runner.surfUntil>now && terrainAt(runner.distance)==="sea") {
-    label="乘浪加速"; progress=(runner.surfUntil-now)/1.45; accent="#9ad6cb";
+    label="Surf boost"; progress=(runner.surfUntil-now)/1.45; accent="#9ad6cb";
   } else if (runner.boostUntil > now) {
-    label = runner.boostSource==="supply"?"补给加速":"果实加速";
-    if(!player && game.slowUntil>now)label+=" · 减速";
+    label = runner.boostSource==="supply"?"Supply boost":"Fruit boost";
+    if(!player && game.slowUntil>now)label+=" · Slowed";
     progress = (runner.boostUntil - now) / FRUIT_BOOST_TIME;
     accent = "#a5d68c";
   } else if (!player && game.slowUntil > now) {
-    label = "减速";
+    label = "Slowed";
     progress = (game.slowUntil - now) / STONE_SLOW_TIME;
     accent = "#e6ac65";
   } else return;
   const { ctx, scale } = scene;
   ctx.save();
-  ctx.font = '600 11px "Microsoft YaHei", sans-serif';
+  ctx.font = TAG_FONT;
   const width = Math.ceil(ctx.measureText(label).width) + 16;
   const x = Math.max(width/2+2, Math.min(scene.width-width/2-2, scene.toX(runner.distance + 0.12)));
   const poseHeight = runner.tripUntil > now ? 0.7 : visibleBodyHeight(runner);

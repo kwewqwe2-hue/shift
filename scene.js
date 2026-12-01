@@ -1,5 +1,7 @@
 "use strict";
 
+const TAG_FONT="600 11px Arial, sans-serif";
+
 const TAU = Math.PI * 2;
 
 function noise(seed) {
@@ -92,9 +94,11 @@ function drawTree(ctx, x, y, scale, tree, burn) {
   ctx.restore();
 }
 
-function drawFace(ctx, x, y, skin, age) {
+function drawFace(ctx, x, y, skin, age, expression, mouth=0) {
   ctx.save();
   ctx.translate(x, y);
+  if(expression==="hum"){ctx.translate(.014,-.035);ctx.rotate(-.22);}
+  if(expression==="smug"){ctx.rotate(-.12);ctx.scale(-1,1);}
   oval(ctx, 0, 0, 0.14, 0.177, skin);
   polygon(ctx, [[.095,-.04],[.18,.01],[.105,.025]], skin);
   const hair = tint([51,65,59], [197,201,191], age);
@@ -106,12 +110,19 @@ function drawFace(ctx, x, y, skin, age) {
     polygon(ctx, [[-.07,.055],[.045,.12],[.12,.085],[.093,.176],[.015,.225],[-.078,.15]], "#d7d8c8");
     stroke(ctx, [[.035,-.012],[.096,-.021]], "#6d6756", .021);
   }
+  if(expression){
+    stroke(ctx,[[.040,expression==="angry"?-.089:-.052],[.112,expression==="smug"?-.076:-.037]],"#463c32",.023);
+    if(expression==="shock")oval(ctx,.108,.093,.037,.032,"#6e4234");
+    else if(expression==="hum" && mouth>0)
+      oval(ctx,.108,.093,.018+.019*mouth,.008+.024*mouth,"#6e4234");
+    else stroke(ctx,[[.035,.083],[.071,expression==="angry"?.071:.110],[.121,.077]],"#754731",.024);
+  }
   ctx.restore();
 }
 
-function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwing = false, duration = ROUND_TIME) {
+function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwing = false, duration = ROUND_TIME, acting=null) {
   if (runnerLocked(runner, now) || runner.blockedBy) running = false;
-  const phase = runner.distance * 3.0 + (player ? 0 : 0.8);
+  const phase = acting?.gait ?? runner.distance * 3.0 + (player ? 0 : 0.8);
   const airborne = runner.height > 0.035;
   const crouch = runner.crouch || 0;
   const sprinting = running && runner.action === "sprint";
@@ -122,7 +133,7 @@ function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwin
   const farLimb = player ? "#596358" : "#61737a";
   const skin = player ? "#bb8667" : "#b98d6d";
   const age = player ? smoothProgress(now / duration) : 0;
-  if (!isSwimming(runner)) oval(ctx, x, ground + 1, scale * Math.max(0.1,0.44 - runner.height * 0.06), scale * 0.062,
+  if (!isSwimming(runner) && !acting?.groundShadow) oval(ctx, x, ground + 1, scale * Math.max(0.1,0.44 - runner.height * 0.06), scale * 0.062,
     "rgba(43,58,48," + (0.29 - runner.height * 0.09) + ")");
   ctx.save();
   ctx.translate(x, ground - runner.height * scale);
@@ -146,6 +157,10 @@ function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwin
     stroke(ctx, [[-.76,-1.04],[-.30,-1.04]], "#e3eeb5", .054);
   }
   if (runner.tripUntil <= now && drawTravelPose(ctx,runner,age,jersey,limb,skin,player,throwing)) {
+    if(acting?.bag) {
+      ctx.save();ctx.translate(-.26,isSwimming(runner)?-.27:-.79);ctx.scale(.79,.79);
+      drawMoneybag(ctx,0,0,.08*Math.sin(phase-.7));ctx.restore();
+    }
     ctx.restore();
     return;
   }
@@ -182,12 +197,14 @@ function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwin
   // Bend the legs and tilt the upper body from the hip as the lower
   // collision shape takes effect. The feet stay on the running surface.
   const pivot = -0.83 - bounce;
-  const lean = -0.38*crouch - (sprinting ? 0.19 : 0) - 0.18*age;
+  const swagger=acting?.walk?Math.sin(phase)*.09+.085:0;
+  const lean = -0.38*crouch - (sprinting ? 0.19 : 0) - 0.18*age + swagger;
   const torsoScale = 1 - 0.41*crouch - 0.065*age;
   ctx.translate(0, pivot + 0.53*crouch);
   ctx.transform(1, 0, lean, torsoScale, 0, 0);
   ctx.translate(0, -pivot);
   arm(-1, false);
+  if(acting?.bag)drawMoneybag(ctx,-.29,-1.02-bounce+.045*Math.sin(phase-.85),.14*Math.sin(phase-.85));
   polygon(ctx, [[-0.145,-0.83-bounce],[-0.12,-1.12-bounce],[0.005,-1.44-bounce],
     [0.23,-1.44-bounce],[0.24,-1.22-bounce],[0.13,-0.86-bounce]], jersey);
   polygon(ctx, [[-0.145,-0.89-bounce],[0.15,-0.90-bounce],[0.12,-0.72-bounce],[-0.15,-0.74-bounce]], limb);
@@ -202,7 +219,7 @@ function drawRunner(ctx, runner, x, ground, scale, player, running, now, throwin
   ctx.translate(0.205, -1.61-bounce);
   ctx.transform(1, 0, -lean/torsoScale, 1/torsoScale, 0, 0);
   ctx.translate(-0.205, 1.61+bounce);
-  drawFace(ctx, 0.205, -1.61-bounce, skin, age);
+  drawFace(ctx, 0.205, -1.61-bounce, skin, age, acting?.face,acting?.mouth);
   ctx.restore();
   arm(1, true);
   ctx.restore();
@@ -240,6 +257,10 @@ class ChaseScene {
     this.canvas = canvas;
     this.owner=owner;
     this.ctx = canvas.getContext("2d", { alpha: false });
+    if(owner?.course){
+      this.ctx.font=TAG_FONT;
+      owner.course.flagPixels=Math.max(52,Math.ceil(this.ctx.measureText(SHOP_FLAG_LABEL).width)+12);
+    }
     this.aim = null;
     this.resize();
     new ResizeObserver(() => {
@@ -398,26 +419,30 @@ class ChaseScene {
     ctx.restore();
   }
 
-  draw(game) {
+  draw(game,opening=null) {
     if (this.needsRedraw) this.resize();
     const { ctx, width: w, height: h } = this;
     if (w < 1 || h < 1) return;
     this.needsRedraw = false;
-    const frame=raceCamera(game,w,h);
+    const base=raceCamera(game,w,h);
+    const frame=opening?openingCamera(base,opening):base;
     this.ground=frame.ground;this.viewElevation=frame.elevation;this.scale=frame.scale;this.left=frame.left;
     this.firstLap = Math.floor((this.left - 3) / TRACK_LENGTH);
     this.lastLap = Math.floor((this.left + w/this.scale + 3) / TRACK_LENGTH);
 
-    this.drawLandscape(game.player.distance, game.cloudCover);
+    this.drawLandscape(opening?opening.p.x:game.player.distance, game.cloudCover);
     drawCourse(this, game);
     drawOrchard(this, game);
     drawMeadowAnimals(this,game);
     drawPortObjects(this,game);
     drawBoats(this, game);
+    if(opening){drawOpeningActors(this,game,opening);return;}
+    if(game.course)drawHedge(this);
     const running = game.phase === "running" || game.phase === "expired";
-    drawRunner(ctx, game.target, this.toX(game.target.distance), this.toY(supportElevation(game.target)), this.scale, false, running, game.elapsed);
+    drawRunner(ctx, game.target, this.toX(game.target.distance), this.toY(supportElevation(game.target)), this.scale, false, running, game.elapsed,
+      false,game.duration,game.course && game.phase!=="caught"?{bag:true}:null);
     drawRunner(ctx, game.player, this.toX(game.player.distance), this.toY(supportElevation(game.player)), this.scale, true, running, game.elapsed,
-      running && game.elapsed - game.lastThrowAt < 0.18, game.duration);
+      running && game.elapsed - game.lastThrowAt < 0.18, game.duration,game.course && game.phase==="caught"?{bag:true}:null);
     drawGear(this,game,game.target,false);
     drawGear(this,game,game.player,true);
     drawRoomFront(this,game);

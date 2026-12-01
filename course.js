@@ -2,10 +2,10 @@
 
 // Positions are distances around the ring. The empty return road rises gently
 // to the starting elevation, so neither the scenery nor the camera jumps at a lap.
-// Each page or simulation has an immutable layout. Standalone studies and
-// the original comparison load the original geometry.
+// The game page always uses the long loop. Standalone studies and classic
+// simulation fixtures can still load the original geometry.
 const LONG_ROUTE = typeof document === "undefined" ? globalThis.chaseLayout === "long" :
-  document.documentElement.dataset.chase === "long" && new URLSearchParams(location.search).get("version") !== "original";
+  document.documentElement.dataset.chase === "long";
 const TRACK_LENGTH = LONG_ROUTE ? 560 : 208;
 const COURSE = Object.freeze(LONG_ROUTE ?
   { slope:120, nearPier:168, sea:180, farPier:300, yard:318, road:534, levelAgain:554 } :
@@ -78,8 +78,9 @@ function takeOff(runner) {
     runner.platform=null;
     runner.height = foot - landElevation(runner.distance);
   }
-  runner.verticalSpeed = runner.jumpOrigin === "water" ? JUMP_SPEED*.84 :
+  const impulse = runner.jumpOrigin === "water" ? JUMP_SPEED*.84 :
     townContains(runner.distance) ? TOWN_JUMP_SPEED : JUMP_SPEED;
+  runner.verticalSpeed = impulse * (LONG_ROUTE ? 1.015 : 1);
 }
 
 function boxEntry(x0, y0, x1, y1, left, right, bottom, top) {
@@ -162,7 +163,7 @@ class Harbour {
     const d = trackPosition(runner.distance);
     if (d < COURSE.nearPier || d >= COURSE.farPier) return false;
     const afloat = isSwimming(runner);
-    const flight = afloat ? 0.57 : 0.87;
+    const flight = (afloat ? 0.57 : 0.87) * (LONG_ROUTE ? 1.015 : 1);
     const choice = this.freeDeckAt(runner.distance + speed * flight, 0.85);
     if (!choice) return false;
     return choice.burningAt === null || !this.boats.some(b => b.state==="moored" && b.burningAt===null &&

@@ -131,14 +131,17 @@ function drawRoadSign(scene, d, key, caption) {
   const base=scene.toY(landElevation(d));
   const y=base-Math.max(65,scale*2.54);
   ctx.save();
-  ctx.font='600 12px "Microsoft YaHei", sans-serif';
-  const w=Math.max(64,Math.ceil(ctx.measureText(caption).width)+18);
+  const keyFont="700 13px Arial, sans-serif", captionFont="11px Arial, sans-serif";
+  ctx.font=keyFont;
+  const keyWidth=ctx.measureText(key).width;
+  ctx.font=captionFont;
+  const w=Math.max(64,Math.ceil(Math.max(ctx.measureText(caption).width,keyWidth))+18);
   stroke(ctx,[[x,base-2],[x,y+10]],"#847e60",Math.max(2.4,scale*.065));
-  ctx.beginPath();ctx.roundRect(x-w/2,y-22,w,39,4);ctx.fillStyle="#f0ead1";ctx.fill();
+  ctx.beginPath();ctx.roundRect(x-w/2,y-22,w,caption?39:26,4);ctx.fillStyle="#f0ead1";ctx.fill();
   ctx.strokeStyle="#69775e";ctx.lineWidth=1.1;ctx.stroke();
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#334c40";
-  ctx.font='700 13px "Microsoft YaHei", sans-serif';ctx.fillText(key,x,y-10);
-  ctx.font='11px "Microsoft YaHei", sans-serif';ctx.fillText(caption,x,y+6);
+  ctx.font=keyFont;ctx.fillText(key,x,y-10);
+  if(caption){ctx.font=captionFont;ctx.fillText(caption,x,y+6);}
   ctx.restore();
 }
 
@@ -168,7 +171,9 @@ function drawCourse(scene, game) {
     drawWater(scene,start+COURSE.nearPier,start+COURSE.yard,game);
     if(!game.course || game.weatherPhase==="wind")drawCrests(scene,game,lap);
     drawLandStrip(scene,start,start+COURSE.nearPier,true,game.wetness);
-    drawLandStrip(scene,start+COURSE.road,start+TRACK_LENGTH,false,game.wetness);
+    const meadowEdge=start+TRACK_LENGTH-(game.course?16:0);
+    drawLandStrip(scene,start+COURSE.road,meadowEdge,false,game.wetness);
+    if(game.course)drawLandStrip(scene,meadowEdge,start+TRACK_LENGTH,true,game.wetness);
     drawPier(scene,start+COURSE.nearPier,start+COURSE.sea);
     drawPier(scene,start+COURSE.farPier,start+COURSE.yard);
     drawOldPort(scene,start,game);
@@ -183,6 +188,8 @@ function drawCourse(scene, game) {
       oval(scene.ctx,x-half*.14,y-depth*.18,half*.64,depth*.27,"#dbe7d4aa");
     }
     if(game.course) {
+      drawRoadSign(scene,start+17,"Space to jump","Hold Shift to rewind");
+      drawRoadSign(scene,start+39,"Click or tap to throw","");
       if(game.course.pebblesExposed && !game.course.pebblesTaken) {
         const at=start+game.course.pebbleBank,x=scene.toX(at),y=scene.toY(landElevation(at));
         for(const n of [-1,1]) {
@@ -191,11 +198,11 @@ function drawCourse(scene, game) {
         }
       }
     } else {
-      drawRoadSign(scene,start+8,"Shift · 按住","让天气倒流");
-      drawRoadSign(scene,start+22,"途经小动物","拾取后可连续投掷");
-      drawRoadSign(scene,start+43,"左键 · 投掷","打落红果或击中对手");
+      drawRoadSign(scene,start+8,"Hold Shift","Rewind the weather");
+      drawRoadSign(scene,start+22,"Pick up critters","Throw without a cooldown");
+      drawRoadSign(scene,start+43,"Click to throw","Aim for fruit or the thief");
     }
-    if(!game.course)drawRoadSign(scene,start+COURSE.sea-2,"空格 · 登船","浪上起跳可借力");
+    if(!game.course)drawRoadSign(scene,start+COURSE.sea-2,"Jump aboard","Jump on a wave to surf");
     townWaymark(scene,start+COURSE.yard);
   }
 }
